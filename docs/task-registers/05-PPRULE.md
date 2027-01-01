@@ -1,3 +1,14 @@
+# 第五类专属编号134｜PPRule 正文投影保留 HTML id 锚点（2027-01-01）
+
+- 基于 main `fd5061f90c4a858531f028d2505af8055e8b7e5d`（#133）。沿第五类净化调用链追踪安全片段到 Canvas 的 HTML 投影：WAP DOM / PPRule 安全提取保留元素属性，随后 `BookContent` 对已验证 Badcat 片段调用 `HtmlFormatter.formatKeepImgAndSafeAnchors`，最终由 `CssChapterContentParser.parseRenderedContent` 提取正文文本与文档锚点。
+- 缺口：`CssChapterContentParser` 能把 `[id]` 与 `a[name]` 转成 Canvas `ChapterDocumentAnchor`，但 `HtmlFormatter` 在投影前会移除大多数 HTML 标签。原先 `id` 位于 `p/section/div` 等普通元素时，标签及其 id 一起消失，导致这些锚点无法进入 Canvas；只保留链接 href 并不足以保留章节内跳转目标。
+- 修复：仅在 `formatKeepImgAndSafeAnchors` 的受信任 PPRule/安全片段路径中，先解析片段并把每个非空元素 id 投影为紧邻原元素之前的 `<a name="..."></a>` 锚点标记，再执行原有格式化。原有 `a[name]` 不重复生成；链接和图片保留逻辑不变。普通 `formatKeepImg` 路径不变。
+- 新增 `HtmlFormatterTest.ppruleFormatterPreservesElementIdsAsCanvasNamedAnchors`，覆盖 section、paragraph、带 href 的 anchor 元素 id，并同时锁定链接仍保留。
+- Web/WAP DOM 链和 Legado JS/raw-response 链仍独立；本修复只作用于两条链中明确进入 Badcat PPRule 安全片段 formatter 的结果，不扩展漫画/视频，不新增抓取或分页，不访问外部站点/停用服务器，不绕过 VIP/登录。
+- 仅完成源码静态审查和回归源码新增；未执行 Kotlin/JUnit、Gradle、Android 构建或真实 WebView→PPRule→Canvas。不能登记为运行时通过。未触发 CI、未修改 workflow、未修改原版 APK/DEX/原始数据。未修改项目总完成清单的验收状态。
+- 下一编号135：继续核对 PPRule 安全 HTML 到 Canvas 文本投影时的结构分隔符与特殊文本语义，避免跨块正文粘连或丢失。
+
+---
 # 第五类专属编号133｜XPath 特殊节点类型与 HTML 投影边界审查（2027-01-01）
 
 - 基于 main `86c399357704d02b4ff32866d87fef5d27fb6b3e`，按 #132 后续项核对 XPath 的 Element、Document 子类型、Text/String、Attribute、Number、Boolean 等结果进入正文 HTML 投影时的边界。

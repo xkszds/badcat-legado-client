@@ -47,7 +47,26 @@ object HtmlFormatter {
      * Keep those anchors intact for the native Canvas link/source-map parser.
      */
     fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
-        formatKeepMedia(html, redirectUrl, notImgOrAnchorHtmlRegex)
+        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex)
+
+    /**
+     * Canvas reads HTML id/name targets before converting markup to text.
+     * The formatter strips most element tags, so project each validated id as
+     * a retained named-anchor marker before that stripping step.
+     */
+    private fun preserveDocumentAnchors(html: String?): String? {
+        html ?: return null
+        val body = org.jsoup.Jsoup.parseBodyFragment(html).body()
+        body.select("[id]").toList().forEach { element ->
+            val id = element.attr("id").trim()
+            if (id.isNotEmpty() && !(element.normalName() == "a" && element.attr("name") == id)) {
+                val anchor = org.jsoup.nodes.Element(org.jsoup.parser.Tag.valueOf("a"), "")
+                    .attr("name", id)
+                element.before(anchor)
+            }
+        }
+        return body.html()
+    }
 
     private fun formatKeepMedia(html: String?, redirectUrl: URL?, stripTags: Regex): String {
         html ?: return ""

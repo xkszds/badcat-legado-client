@@ -574,3 +574,9 @@ The Android runtime and source integration are implemented but have not yet been
 - 连续 inline 文本允许跨 span/em/b 等节点识别；br 与块级元素强制断开；同时覆盖容器中段落外的 inline 文本。
 - 新增回归源码覆盖重叠匹配、br/段落边界和根容器 inline 文本。测试未编译/运行。
 - Biquge 任意语义混杂仍未解决，缺少真实 DOM fixture/章节身份信号时不做推测性删段。
+
+## 2027-01-01｜第五类 #134：PPRule HTML id 锚点进入 Canvas 的投影边界
+
+- `BadcatWapPageParser.extractSafeNovelContentHtml` 保留选中正文元素的 id；`BookContent` 对 Badcat 安全片段调用 `HtmlFormatter.formatKeepImgAndSafeAnchors`，再由 `CssChapterContentParser.parseRenderedContent` 将 HTML id/name 变成 Canvas 文档锚点。
+- 原 formatter 会剥除 p/section/div 等普通元素标签，因此这些元素上的 id 在 Canvas 锚点提取前丢失。现只在保留安全锚点的 formatter 路径中，把非空 id 投影成紧邻元素之前的 `<a name="..."></a>`；已有 `a[name]` 不重复生成，href 与 img 处理保持不变。
+- 新增 formatter 回归源码覆盖 section、p、带 href 的 a 元素 id。未执行 Kotlin/JUnit、Gradle、Android 或真实 WebView/Canvas 运行；本记录仅为静态实现与源码覆盖，不是设备验收。

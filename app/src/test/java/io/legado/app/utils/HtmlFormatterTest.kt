@@ -27,4 +27,16 @@ class HtmlFormatterTest {
         assertTrue(formatted.contains("next"))
         assertTrue(formatted.contains("""<img src="https://reader.example/cover.jpg">"""))
     }
+
+    @Test
+    fun ppruleFormatterPreservesElementIdsAsCanvasNamedAnchors() {
+        val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            """<section id="chapter-start"><p id="paragraph-start">正文</p><a id="link-start" href="/next">下一章</a></section>""",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertTrue(formatted.contains("""<a name="chapter-start"></a>"""))
+        assertTrue(formatted.contains("""<a name="paragraph-start"></a>"""))
+        assertTrue(formatted.contains("""<a name="link-start"></a>"""))
+        assertTrue(formatted.contains("""<a href="/next">下一章</a>"""))
+    }
 }

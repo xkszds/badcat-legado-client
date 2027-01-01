@@ -193,3 +193,8 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Attribute, text/String, numeric and Boolean scalar values are non-Element data and now pass through Jsoup TextNode serialization before HTML fragment parsing. `extractNovelListElements` explicitly rejects non-Element results; `extractContentText` returns non-Element values as plain text and does not enter HTML projection.
 - Added regression source for an XPath attribute value containing HTML-looking text; the safe projection must not create an img element and must retain the literal text. Tests remain uncompiled and unrun.
 - The recovered original `TransEngine.transContent` call site does not establish exact helper behavior for Document/attribute/scalar nodes. No compatibility claim is made.
+## #134 Canvas document-anchor projection (2027-01-01)
+
+- Static call-chain review found the safe PPRule fragment retained element `id` attributes until `HtmlFormatter.formatKeepImgAndSafeAnchors`, but that formatter strips most element tags before `CssChapterContentParser` extracts `[id]` / `a[name]` document anchors.
+- The PPRule-preserving formatter now emits a retained named-anchor marker immediately before each non-empty id-bearing element. Existing matching `a[name]` is not duplicated; ordinary formatter behavior and image/link normalization remain unchanged.
+- Regression source covers IDs on section, paragraph, and linked-anchor elements. Kotlin/JUnit, Gradle, Android, and real WebView/Canvas remain NOT RUN.
