@@ -454,13 +454,13 @@ class CssChapterContentParser {
     fun parseRenderedContent(content: String, baseUrl: String, title: String): EngineResult<ChapterContent> {
         val readable = if (HTML_TAG_PATTERN.containsMatchIn(content)) {
             val fragment = Jsoup.parseBodyFragment(content)
-            // SVG and MathML are retained for the native Canvas HTML parser.
-            // This projection extracts ordinary <img> anchors; inline SVG is reported
-            // as an incomplete image-anchor map rather than rejecting the whole chapter.
-            val hasInlineSvg = fragment.select("svg").isNotEmpty()
-            htmlToReadableContent(content, baseUrl)?.let { parsed ->
-                if (hasInlineSvg) parsed.copy(imageAnchorsComplete = false) else parsed
+            if (fragment.select("svg, math").isNotEmpty()) {
+                return EngineResult.Failure(
+                    EngineErrorCode.UNSUPPORTED_RULE,
+                    "Chapter content contains SVG or MathML markup that the Canvas reader cannot represent",
+                )
             }
+            htmlToReadableContent(content, baseUrl)
         } else {
             ReadableChapterContent(content.replace('\u00a0', ' '), emptyList(), true, emptyList(), true, emptyList(), true)
         } ?: return EngineResult.Failure(
