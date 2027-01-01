@@ -93,6 +93,11 @@ internal class LocalBookReadGrantLease(
  * The URI map is stored outside Room, so retain and restore its previous value if
  * either the map write or the enclosing Room transaction fails.
  */
+internal data class LocalBookImportResult(
+    val importedBooks: Int,
+    val failures: List<String> = emptyList(),
+)
+
 internal fun hasSameLocalBookCatalog(
     oldChapters: List<BookChapter>,
     freshChapters: List<BookChapter>,
@@ -253,8 +258,16 @@ class LocalBookShelfActivity : Activity() {
             var imported = 0
             uris.forEach { uri ->
                 runCatching { importSelectedFile(uri, data.flags) }
-                    .onSuccess { imported += it }
-                    .onFailure { failures += "${displayName(uri)}：${it.localizedMessage ?: it.javaClass.simpleName}" }
+                    .onSuccess { result ->
+                        imported += result.importedBooks
+                        failures += result.failures.map { detail ->
+                            "${runCatching { displayName(uri) }.getOrDefault(uri.lastPathSegment ?: uri.toString())} / $detail"
+                        }
+                    }
+                    .onFailure {
+                        val label = runCatching { displayName(uri) }.getOrDefault(uri.lastPathSegment ?: uri.toString())
+                        failures += "$label：${it.localizedMessage ?: it.javaClass.simpleName}"
+                    }
             }
             runOnUiThread {
                 refreshShelf()
@@ -336,17 +349,17 @@ class LocalBookShelfActivity : Activity() {
         }
     }
 
-    private fun importSelectedFile(uri: Uri, resultFlags: Int): Int {
+    private fun importSelectedFile(uri: Uri, resultFlags: Int): LocalBookImportResult {
         val fileName = displayName(uri)
         return if (ArchiveUtils.isArchive(fileName)) {
             importArchive(uri, resultFlags)
         } else {
             importOne(uri, resultFlags)
-            1
+            LocalBookImportResult(1)
         }
     }
 
-    private fun importArchive(uri: Uri, resultFlags: Int): Int {
+    private fun importArchive(uri: Uri, resultFlags: Int): LocalBookImportResult {
         val archiveKey = sha256(uri.toString())
         val grant = takeReadGrant(uri, resultFlags)
         // Once the original archive is atomically copied into app-private storage, all
@@ -378,26 +391,31 @@ class LocalBookShelfActivity : Activity() {
             "压缩包内存在同名小说文件，无法安全建立独立书籍身份：${duplicateNames.joinToString()}"
         }
         var imported = 0
+        val entryFailures = mutableListOf<String>()
         extracted.forEach { source ->
-            // Re-importing the same archive targets the same persistent book path.
-            // Publish each extracted book atomically so an interrupted replacement
-            // cannot truncate a file already referenced by an existing Book row.
-            val targetBookUri = Uri.fromFile(File(persistentRoot, source.name))
-            validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
-            val extractedBookUri = persistLocalFileCopy(
-                source.inputStream(),
-                persistentRoot,
-                source.name,
-            )
-            importOne(
-                extractedBookUri,
-                0,
-                archiveName = archiveName,
-                archiveUri = archiveCopyUri,
-            )
-            imported++
+            try {
+                // Re-importing the same archive targets the same persistent book path.
+                // Validate before publishing, then replace the file atomically.
+                val targetBookUri = Uri.fromFile(File(persistentRoot, source.name))
+                validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
+                val extractedBookUri = persistLocalFileCopy(
+                    source.inputStream(),
+                    persistentRoot,
+                    source.name,
+                )
+                importOne(
+                    extractedBookUri,
+                    0,
+                    archiveName = archiveName,
+                    archiveUri = archiveCopyUri,
+                )
+                imported++
+            } catch (error: Exception) {
+                if (Thread.currentThread().isInterrupted) throw error
+                entryFailures += "${source.name}：${error.localizedMessage ?: error.javaClass.simpleName}"
+            }
         }
-        return imported
+        return LocalBookImportResult(imported, entryFailures)
     }
 
     private fun sha256(value: String): String {

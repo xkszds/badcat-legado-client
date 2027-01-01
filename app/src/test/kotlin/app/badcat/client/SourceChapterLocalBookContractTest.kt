@@ -219,4 +219,21 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveImportReportsPerEntryPartialSuccessInsteadOfDiscardingImportedCount() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        assertTrue(shelf.contains("internal data class LocalBookImportResult("))
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        assertTrue(archive.contains("val entryFailures = mutableListOf<String>()"))
+        assertTrue(archive.contains("entryFailures += \"${source.name}："))
+        assertTrue(archive.contains("return LocalBookImportResult(imported, entryFailures)"))
+        val outer = shelf.substringAfter("val failures = mutableListOf<String>()")
+            .substringBefore("runOnUiThread")
+        assertTrue(outer.contains("imported += result.importedBooks"))
+        assertTrue(outer.contains("result.failures.map"))
+    }
+
+
 }
