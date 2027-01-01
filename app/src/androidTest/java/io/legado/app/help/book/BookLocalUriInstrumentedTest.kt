@@ -109,6 +109,23 @@ class BookLocalUriInstrumentedTest {
     }
 
     @Test
+    fun persistedReplacementUriIsResolvedBeforeStaleBookUrlAfterRuntimeCacheIsCleared() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val replacement = File(context.cacheDir, "persisted-replacement-" + System.nanoTime() + ".txt")
+            .apply { writeText("replacement body") }
+        val book = localBook("content://missing.provider/document/old.txt", "old.txt")
+        try {
+            book.persistLocalUri(Uri.fromFile(replacement))
+            book.removeLocalUriCache()
+            assertEquals(Uri.fromFile(replacement), book.getLocalUri())
+        } finally {
+            book.removeLocalUriCache()
+            book.clearPersistedLocalUri()
+            replacement.delete()
+        }
+    }
+
+    @Test
     fun staleBookUrlResolvesFromConfiguredDefaultAndImportDirectories() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val oldDefault = AppConfig.defaultBookTreeUri
