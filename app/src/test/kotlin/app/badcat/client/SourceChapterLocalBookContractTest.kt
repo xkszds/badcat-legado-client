@@ -107,4 +107,24 @@ class SourceChapterLocalBookContractTest {
         assertTrue(provider.contains("book.isUmd -> UmdFile.getImage(book, src)"))
     }
 
+    @Test
+    fun localReadFailureOffersReselectionAndShelfCanLaunchThePickerForThatBook() {
+        val reader = File("src/main/java/app/badcat/client/SourceBookActivity.kt").readText()
+        val prompt = reader.substringAfter("private fun promptLocalBookRecovery(")
+            .substringBefore("private fun loadInitial(")
+        assertTrue(prompt.contains("LocalBookShelfActivity.EXTRA_RESELECT_BOOK_URL"))
+        assertTrue(prompt.contains("重新选择文件"))
+        val initial = reader.substringAfter("private fun loadLocalInitial(")
+            .substringBefore("private fun loadInitial(")
+        assertTrue(initial.contains("promptLocalBookRecovery(message)"))
+        val render = reader.substringAfter("private fun renderChapter(")
+            .substringBefore("private fun sourcePositionForSelectionLayout(")
+        assertTrue(render.contains("promptLocalBookRecovery(result.message)"))
+
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        assertTrue(shelf.contains("intent.getStringExtra(EXTRA_RESELECT_BOOK_URL)"))
+        assertTrue(shelf.contains("rows.post { pickReplacement(bookUrl) }"))
+    }
+
+
 }

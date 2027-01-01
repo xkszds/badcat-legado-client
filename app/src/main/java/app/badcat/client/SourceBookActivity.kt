@@ -835,6 +835,7 @@ class SourceBookActivity : Activity() {
 private const val REQUEST_REPLACE_RULE_EDITOR = 4104
 
 class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
+    private var localRecoveryPromptShown = false
     private val worker = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var engine: ReadingEngine
@@ -1611,10 +1612,30 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                     readAloudSession.updateChapters(catalog)
                     loadChapterAt(catalog.indexOf(selected), forceReload = true)
                 }.onFailure { error ->
-                    status.text = "本地书籍加载失败：${error.localizedMessage ?: error.javaClass.simpleName}"
+                    val message = error.localizedMessage ?: error.javaClass.simpleName
+                    status.text = "本地书籍加载失败：$message"
+                    promptLocalBookRecovery(message)
                 }
             }
         }
+    }
+
+    private fun promptLocalBookRecovery(message: String) {
+        if (localRecoveryPromptShown || isFinishing || isDestroyed) return
+        if (sourceId != io.legado.app.constant.BookType.localTag &&
+            !sourceId.startsWith("${io.legado.app.constant.BookType.localTag}::")
+        ) return
+        localRecoveryPromptShown = true
+        android.app.AlertDialog.Builder(this)
+            .setTitle("本地书籍无法读取")
+            .setMessage("$message\n\n如果原文件已移动或读取权限失效，可以重新选择同一本文件；书籍身份、阅读进度和书签不会主动重置。")
+            .setPositiveButton("重新选择文件") { _, _ ->
+                startActivity(Intent(this, LocalBookShelfActivity::class.java).apply {
+                    putExtra(LocalBookShelfActivity.EXTRA_RESELECT_BOOK_URL, bookUrl)
+                })
+            }
+            .setNegativeButton("稍后", null)
+            .show()
     }
 
     private fun loadInitial(fallbackTitle: String) {
@@ -3427,7 +3448,14 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
                         it.chapterIndex == chapter.index && it.chapterUrl == chapter.url
                     } == true
                 ) pendingContentSearchHit = null
-                status.text = "正文加载失败（${result.code}）：${result.message}"
+                if (sourceId == io.legado.app.constant.BookType.localTag ||
+                    sourceId.startsWith("${io.legado.app.constant.BookType.localTag}::")
+                ) {
+                    status.text = "本地章节读取失败：${result.message}"
+                    promptLocalBookRecovery(result.message)
+                } else {
+                    status.text = "正文加载失败（${result.code}）：${result.message}"
+                }
             }
         }
         if (tocResult is EngineResult.Failure) {

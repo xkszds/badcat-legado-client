@@ -151,6 +151,9 @@ class LocalBookShelfActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         refreshShelf()
+        intent.getStringExtra(EXTRA_RESELECT_BOOK_URL)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { bookUrl -> rows.post { pickReplacement(bookUrl) } }
     }
 
     private fun pickFiles() {
@@ -469,6 +472,7 @@ class LocalBookShelfActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_RESELECT_BOOK_URL = "app.badcat.extra.RESELECT_LOCAL_BOOK_URL"
         private const val REQUEST_IMPORT = 7601
         private const val REQUEST_RESELECT = 7602
         private val SUPPORTED_EXTENSIONS = setOf("txt", "epub", "pdf", "mobi", "azw", "azw3", "umd")
