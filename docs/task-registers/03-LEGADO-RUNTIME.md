@@ -1,8 +1,8 @@
 ### 跨类别依赖索引｜第五类 PPRule #158（2027-01-02，进行中）
 
-- 本地文件恢复涉及第三类 `Book`/URI 运行时服务：#158 将 stream 与 PFD 失效恢复统一，`BookHelp.getBookPFD` 委托 LocalBook owner，EPUB/MOBI/PDF 均走同一恢复入口；失效 runtime URI 清除后重新按唯一 basename 搜索配置目录；取消异常不被吞掉，失败不再返回可缓存正文字符串。另修复 `getLocalUri` 将 SAF 权限撤销/Provider 临时故障误当作文件缺失并执行 basename 回退；仅明确缺失可回退，未解决的 URI 不缓存，避免同名误关联并允许后续重新发现。压缩包路径与包内成员增加唯一/精确匹配保护。
-- 压缩包候选唯一性和第五类 EPUB/PDF/MOBI 读取错误呈现归第五类 #158 主登记；显式 SAF 重新选择入口与阅读状态保留尚未闭环。测试源码 NOT RUN。
-
+- 本地文件导入、SAF 权限、稳定 `bookUrl`、同格式重新选择、SHA-256 键控 URI 映射及 ZIP/RAR/7Z 归档导入/恢复由第五类 #158 负责；Book/URI/BookHelp 是第三类运行时依赖 owner。
+- 本地书籍目录与正文进入现有 Canvas 的呈现接线单独登记为第二类 #1914：复用 `bookDao/bookChapterDao`、`LocalBook.getChapterList`、`BookHelp.getContent` 与 `ContentProcessor`；不另建数据库，不恢复已退役的正文 WebView fallback。
+- SAF 重选只有在章节 URL/标题/序号/卷标/字节范围全部一致时才保存新 URI 映射；权限/Provider 错误仍不误判为文件缺失。回归源码已补，均 NOT RUN；Canvas 图片/特殊资源和设备级端到端验收仍未闭环。
 ---
 
 ### 跨类别依赖索引｜第五类 PPRule #157（2027-01-02）
