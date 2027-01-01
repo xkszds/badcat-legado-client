@@ -3,9 +3,9 @@
 - 基于 main `604f62eab22894a148848c6ae4c6dd24ec49e964`；固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9`。承接 #157 的本地 URI 唯一性保护。
 - 已确认的生产缺口：TXT/UMD 通过 `LocalBook.getBookInputStream()` 恢复失效源文件；EPUB/MOBI 通过 `BookHelp.getBookPFD()`，PDF 自己打开 descriptor，绕过同一恢复策略。另 `LocalBook.getContent()` 把读取异常返回为普通字符串，EPUB `BookHelp.readContent()` 会将非空字符串写入正文缓存；取消异常也会被宽泛 catch 转换。压缩包恢复使用 `firstOrNull()`，多个候选时可能静默选错。
 - 本次已落源码改动：抽出 stream/PFD 共用的缺失文件恢复判定；`BookHelp.getBookPFD()` 委托 `LocalBook.getBookPFD()`，因此 EPUB/MOBI 与 PDF 共用同一恢复入口；失效 runtime URI 被清除后重新执行配置目录唯一定位，再尝试压缩包恢复；压缩包定位唯一 basename 匹配，包内成员精确 basename 并拒绝多个候选。读取异常记录后抛出（`CancellationException` 原样传播），不再作为正文返回。继续审查发现 `Book.getLocalUri()` 的快速探测把所有异常都 `.getOrNull()` 吞掉，SAF 权限撤销或 Provider 临时故障也会触发 basename 回退，可能把不同文件误认成原书；现改为仅对明确的缺失文件错误回退，权限/取消/其他 Provider 错误原样传播；未定位到文件时不缓存旧 URI，使后续调用可重新发现迟到/移动文件。`Uri.inputStream` / `toReadPfd` 的 null provider 返回显式转为 `FileNotFoundException`。新增 PFD 重新定位、重复压缩包、EPUB 失败不缓存、权限/取消分类和迟到文件重新发现 Android instrumentation 回归源码。
-- 本轮新增：`LocalBookShelfActivity` 提供 SAF 多文件导入和本地书架；导入时保留 content URI 为 `bookUrl`，持久化读取授权，调用现有 `LocalBook.upBookInfo/getChapterList` 并写入现有 `bookDao/bookChapterDao`；`MyActivity` 增加本地书籍入口，`SourceBookActivity` 增加 localTag 目录读取分支。仅覆盖 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；压缩包导入未接入。源码未编译/运行，不能视为导入功能已通过。\n- 尚未闭环：尚未将本地正文内容接入 `SourceChapterActivity` 的 Canvas 加载路径；尚未找到并接入可让用户主动 SAF 重新选择源文件的生产 UI；尚需逐格式确认失败状态提示、重新定位后缓存/解析器重置及阅读进度、章节/书签身份保持。不得将本编号标记完成。
+- 本轮新增：`LocalBookShelfActivity` 提供 SAF 多文件导入和本地书架；导入时保留 content URI 为 `bookUrl`，持久化读取授权，调用现有 `LocalBook.upBookInfo/getChapterList` 并写入现有 `bookDao/bookChapterDao`；`MyActivity` 增加本地书籍入口，`SourceBookActivity` 增加 localTag 目录读取分支。仅覆盖 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；压缩包导入未接入。源码未编译/运行，不能视为导入功能已通过。\n- 本轮追加：`SourceChapterActivity` 的本地入口优先读取已持久化目录（缺失时重新解析并保存），本地章节通过 `BookHelp.getContent` 和 Legado `ContentProcessor` 处理后进入既有 Canvas/分页/朗读/进度路径；本地书籍跳过在线 ReadingEngine 与批量预取。替换导入同一 `bookUrl` 前先清理旧格式解析器/描述符缓存。\n- 尚未闭环：尚未实现用户主动 SAF 重新选择文件及跨进程持久 URI 映射；压缩包导入未接入；尚需逐格式确认失败状态提示、重新定位后缓存/解析器重置及阅读进度、章节/书签身份保持。不得将本编号标记完成。
 - 验证：新增 instrumentation 源码未运行；Kotlin 编译、Gradle/JUnit、Android instrumentation/API28/API35、真实 SAF provider 均 NOT RUN。未访问服务器/外部网站，未触发 CI、未修改 workflow、未构建 APK，未修改原版 APK/DEX/原始数据。
-- 下一步：当前 app 的自有 `SourceChapterActivity` 以 `sourceId + bookUrl` 走在线 `ReadingEngine`，尚无已接入的本地书籍读取/导入页面；通用 `HandleFileActivity` 只返回 URI，不更新 Book 身份。需先确认本地书籍实际 UI 入口，再接入 SAF 重新选择与 parser/cache reset，保留 bookUrl/章节/书签/阅读进度；补齐 TXT/EPUB/PDF/MOBI/压缩包恢复回归。
+- 下一步：当前本地正文已进入 Canvas，但 SAF 重新选择与持久 URI 映射仍缺失；通用 `HandleFileActivity` 只返回 URI，不更新 Book 身份。需先确认本地书籍实际 UI 入口，再接入 SAF 重新选择与 parser/cache reset，保留 bookUrl/章节/书签/阅读进度；补齐 TXT/EPUB/PDF/MOBI/压缩包恢复回归。
 
 ---
 ## 第五类专属编号157｜本地书籍 URI 回退查找的同名文件歧义保护（2027-01-02）
@@ -270,7 +270,8 @@
 - 空白语义：`formatText` 的 `indent1Regex` 会把显式连续换行及其周围空白归一为单个换行；下游 `htmlToReadableContent` 按行 trim，并丢弃空白行。因此 `pre` 内缩进、空白段落和连续 `br` 不会保留为原样排版。这是既有文本投影归一策略，并非 #135 新引入的偏移错误；本次明确记录其行为，不擅自扩大为代码块排版功能。
 - 偏移语义：Canvas 图片、链接和文档锚点均在最终 `StringBuilder` 输出位置生成；Kotlin `String.length` 与公开模型的 UTF-16 offset 定义一致。块换行先进入最终文本，随后再计算 marker 位置，因此不会沿用格式化前的旧偏移。新增集成回归覆盖 emoji（代理对）、链接范围、图片偏移、section/link/paragraph 命名锚点及 pre/空白行归一。
 - 另新增连续 `br` 与空白段落回归，锁定当前投影会折叠为相邻非空段落之间的单个换行。未发现需修改生产算法的偏移缺陷。
-- 源码复核同时发现 #135 原有三个分隔符测试把 `\\n` 写成了字面反斜杠+n，未真正断言换行；本编号将其修正为 Kotlin 换行转义 `\\n`（运行时为真实 LF），避免测试假通过。另新增 app 级 formatter→parser 回归源码及任务/证据文档；未改生产代码。Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN；不能登记为运行时通过。未触发 CI，未修改 workflow，未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据，也未修改总完成清单验收状态。
+- 源码复核同时发现 #135 原有三个分隔符测试把 `
+` 写成了字面反斜杠+n，未真正断言换行；本编号将其修正为 Kotlin 换行转义 `\\n`（运行时为真实 LF），避免测试假通过。另新增 app 级 formatter→parser 回归源码及任务/证据文档；未改生产代码。Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN；不能登记为运行时通过。未触发 CI，未修改 workflow，未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据，也未修改总完成清单验收状态。
 - 下一编号137：审查安全块标签正则在大小写变化、跨行属性及带引号的 `>` 属性值下的边界；仅在可复现输入证明误匹配时调整。
  
 ---

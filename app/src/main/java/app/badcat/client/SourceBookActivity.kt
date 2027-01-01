@@ -1563,7 +1563,65 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         }
     }
 
+    private fun loadLocalInitial(fallbackTitle: String) {
+        val requestGeneration = ++chapterLoadGeneration
+        status.text = "正在加载本地书籍…"
+        worker.execute {
+            val result = runCatching {
+                val book = appDb.bookDao.getBook(bookUrl)
+                    ?.takeIf { it.isLocal && it.origin == sourceId }
+                    ?: error("本地书籍记录不存在或身份不匹配")
+                val stored = appDb.bookChapterDao.getChapterList(bookUrl)
+                    .filter { it.bookUrl == bookUrl }
+                val localCatalog = if (stored.isNotEmpty()) {
+                    stored
+                } else {
+                    LocalBook.getChapterList(book).also { parsed ->
+                        parsed.forEach { it.bookUrl = bookUrl }
+                        book.totalChapterNum = parsed.size
+                        book.latestChapterTitle = parsed.lastOrNull { !it.isVolume }?.title
+                        book.save()
+                        appDb.bookChapterDao.insert(*parsed.toTypedArray())
+                    }
+                }
+                val catalog = ReaderChapterCatalogOrder.inReadingOrder(
+                    localCatalog.map { it.toEngineBookChapter() },
+                    book.readConfig?.reverseToc == true,
+                )
+                require(catalog.any { !it.isVolume }) { "本地书籍目录没有可阅读章节" }
+                val requestedIndex = intent.getIntExtra(EXTRA_CHAPTER_INDEX, Int.MIN_VALUE)
+                    .takeIf { it != Int.MIN_VALUE }
+                    ?: preferences.getInt(
+                        readingProgressIndexKey(sourceId, bookUrl), Int.MIN_VALUE,
+                    ).takeIf { it != Int.MIN_VALUE }
+                val requestedUrl = currentChapterUrl.ifBlank {
+                    preferences.getString(readingProgressKey(sourceId, bookUrl), "").orEmpty()
+                }
+                val selected = app.badcat.engine.resolveChapterIdentity(
+                    catalog, requestedUrl, requestedIndex,
+                ) ?: catalog.first { !it.isVolume }
+                catalog to selected
+            }
+            mainHandler.post {
+                if (requestGeneration != chapterLoadGeneration || isFinishing || isDestroyed) return@post
+                result.onSuccess { (catalog, selected) ->
+                    chapters = catalog
+                    chapterCatalogIdentityComplete = true
+                    currentIndex = -1
+                    readAloudSession.updateChapters(catalog)
+                    loadChapterAt(catalog.indexOf(selected), forceReload = true)
+                }.onFailure { error ->
+                    status.text = "本地书籍加载失败：${error.localizedMessage ?: error.javaClass.simpleName}"
+                }
+            }
+        }
+    }
+
     private fun loadInitial(fallbackTitle: String) {
+        if (sourceId == BookType.localTag) {
+            loadLocalInitial(fallbackTitle)
+            return
+        }
         val requestGeneration = ++chapterLoadGeneration
         status.text = "正在加载正文和目录…"
         worker.execute {
@@ -2355,7 +2413,42 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
         nextButton.isEnabled = false
         status.text = "正在加载：${chapter.title}"
         worker.execute {
-            val loadedResult = runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
+            val loadedResult = if (sourceId == BookType.localTag) {
+                runCatching {
+                    val localBook = appDb.bookDao.getBook(bookUrl)
+                        ?.takeIf { it.isLocal && it.origin == sourceId }
+                        ?: error("本地书籍记录不存在或身份不匹配")
+                    val storedChapter = appDb.bookChapterDao.getChapterList(bookUrl)
+                        .filter { it.bookUrl == bookUrl && it.index == chapter.index && it.url == chapter.url }
+                        .singleOrNull()
+                        ?: error("本地章节身份无法唯一匹配")
+                    val rawContent = BookHelp.getContent(localBook, storedChapter)
+                        ?: error("本地章节正文为空或无法读取")
+                    val processed = ContentProcessor.get(localBook).getContent(
+                        localBook, storedChapter, rawContent,
+                    )
+                    EngineResult.Success(app.badcat.engine.ChapterContent(
+                        title = processed.displayTitle?.takeIf { it.isNotBlank() } ?: storedChapter.title,
+                        text = processed.toString(),
+                        bookContent = ProcessedBookContent(
+                            sameTitleRemoved = processed.sameTitleRemoved,
+                            textList = processed.textList.toList(),
+                            effectiveReplaceRules = null,
+                            titleLength = processed.titleLength,
+                            displayTitle = processed.displayTitle,
+                        ),
+                    ))
+                }.getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    EngineResult.Failure(
+                        app.badcat.engine.EngineErrorCode.PARSE,
+                        error.localizedMessage ?: "本地章节读取失败",
+                        error,
+                    )
+                }
+            } else {
+                runBlocking { safeEngineCall { engine.chapterContent(sourceId, bookUrl, chapter, bookName) } }
+            }
             val result = applyChapterContentOverride(chapter, loadedResult)
             if (chapterRequestGeneration != chapterLoadGeneration) {
                 mainHandler.post {
@@ -2405,6 +2498,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      * normal on-demand navigation remains responsible for those chapters.
      */
     private fun scheduleBatchPrefetch(afterIndex: Int, catalog: List<BookChapter>) {
+        if (sourceId == BookType.localTag) return
         if (batchPrefetchUnsupported || afterIndex !in catalog.indices || isFinishing || isDestroyed) return
         val candidates = synchronized(batchPrefetchScheduledChapterIndexes) {
             val pending = catalog.asSequence()

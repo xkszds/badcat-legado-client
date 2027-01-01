@@ -1,4 +1,4 @@
-# 第五类专属编号158｜本地书籍导入与书架入口接线（2027-01-02）\n\n- 新增 `LocalBookShelfActivity`：通过 SAF `ACTION_OPEN_DOCUMENT` 支持多文件导入，限定 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；请求并持久化 URI 读取授权，使用 content URI 作为稳定 `bookUrl`，解析章节后写入现有 `appDb.bookDao` 与 `bookChapterDao`。\n- `MyActivity` 增加“本地书籍”入口；本地书架列出已有 `Book.isLocal` 记录，并进入现有 `SourceBookActivity`。`SourceBookActivity` 增加 localTag 目录加载分支，优先复用已保存目录，缺失时调用 `LocalBook.getChapterList` 并保存。\n- 本轮仅完成导入/书架/目录入口接线；未接入 `SourceChapterActivity` 的本地正文读取与 Canvas、未实现重新选择文件及 URI 映射持久化、未覆盖压缩包。不能宣称 #158 完成。\n- 未运行 Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 或真实 SAF provider；未触发 CI、未修改 workflow、未构建 APK；未访问服务器，未修改原版 APK/DEX/原始数据。\n\n# 第五类专属编号158｜本地书籍 URI 失效分类与迟到文件重新发现补充（2027-01-02）
+# 第五类专属编号158｜本地书籍导入与书架入口接线（2027-01-02）\n\n- 新增 `LocalBookShelfActivity`：通过 SAF `ACTION_OPEN_DOCUMENT` 支持多文件导入，限定 TXT/EPUB/PDF/MOBI/AZW/AZW3/UMD；请求并持久化 URI 读取授权，使用 content URI 作为稳定 `bookUrl`，解析章节后写入现有 `appDb.bookDao` 与 `bookChapterDao`。\n- `MyActivity` 增加“本地书籍”入口；本地书架列出已有 `Book.isLocal` 记录，并进入现有 `SourceBookActivity`。`SourceBookActivity` 增加 localTag 目录加载分支，优先复用已保存目录，缺失时调用 `LocalBook.getChapterList` 并保存。\n- 本轮仅完成导入/书架/目录入口接线；已将本地目录与正文接入现有 `SourceChapterActivity` Canvas 阅读链，并使用 `BookHelp.getContent` 与 `ContentProcessor`；仍未实现重新选择文件及 URI 映射持久化、未覆盖压缩包。不能宣称 #158 完成。\n- 未运行 Kotlin/JUnit、Gradle、Android instrumentation、API 28/35 或真实 SAF provider；未触发 CI、未修改 workflow、未构建 APK；未访问服务器，未修改原版 APK/DEX/原始数据。\n\n# 第五类专属编号158｜本地书籍 URI 失效分类与迟到文件重新发现补充（2027-01-02）
 
 - 继续审查 #158 的实际 URI 探测调用链，并对照固定上游 `LegadoTeam/legado@330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `Book.getLocalUri`、`Uri.inputStream` 与 `LocalBook.getBookInputStream`。发现 fork 的 `getLocalUri` 快速探测直接使用 `.getOrNull()`，会把 SAF `SecurityException`、取消及 Provider 临时 I/O 故障一并当成 URI 不存在，随后按非唯一文件名回退；这可能把另一本同名书误关联。
 - 修复为仅在明确文件缺失时进入配置目录唯一匹配；权限撤销、取消和其他 Provider 故障原样传播。content URI 的空 InputStream / 空 PFD 显式转换为 `FileNotFoundException`，不再以 NPE 模糊表示缺失。未找到替代文件时不缓存旧 URI，后续调用仍可重新扫描并发现迟到/移动文件。
@@ -102,7 +102,8 @@
 # 第五类专属编号102｜第一层 CI 编译阻塞修复记录（2027-01-01）
 
 - 首次第一层运行 #649（commit d2312a1）在 integration-contract 的 Kotlin 编译阶段失败，尚未运行 app JVM 单元测试。
-- 失败点是既有 BadcatWapRuleCandidateAnalyzer.kt 将换行/回车字符写成了双重转义字符字面量，Kotlin 报 Unsupported escape sequence；本次修正为合法的 '\\n' / '\\r' 字符转义。
+- 失败点是既有 BadcatWapRuleCandidateAnalyzer.kt 将换行/回车字符写成了双重转义字符字面量，Kotlin 报 Unsupported escape sequence；本次修正为合法的 '
+' / '\\r' 字符转义。
 - 同步修正 WAP 生产链源码契约测试，使其检查可取消解析上下文 parseContext，以及章节分页实际页面 URL pageUrl；原测试仍断言旧参数，若不更新会在 app 测试阶段误报。
 - 本次只提交一次后续修正，触发第一层唯一 workflow 重新验证；不启动第二层，不访问小说网站或停用服务器。后续结果以新提交 SHA 的 workflow 为准。
 

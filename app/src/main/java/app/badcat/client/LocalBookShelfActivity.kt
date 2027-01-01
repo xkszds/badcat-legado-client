@@ -113,6 +113,7 @@ class LocalBookShelfActivity : Activity() {
         book.origin = BookType.localTag
         book.originName = fileName
         book.type = BookType.text or BookType.local
+        LocalBook.clear(book.bookUrl)
         book.cacheLocalUri(uri)
         LocalBook.upBookInfo(book)
         val chapters = LocalBook.getChapterList(book)
@@ -163,8 +164,8 @@ class LocalBookShelfActivity : Activity() {
             rows.addView(Button(this).apply {
                 text = buildString {
                     append(book.name)
-                    append("\\n").append(book.author.ifBlank { book.originName })
-                    append("\\n").append(book.totalChapterNum).append(" 章")
+                    append("\n").append(book.author.ifBlank { book.originName })
+                    append("\n").append(book.totalChapterNum).append(" 章")
                 }
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setOnClickListener {
