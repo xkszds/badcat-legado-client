@@ -265,4 +265,21 @@ class SourceChapterLocalBookContractTest {
     }
 
 
+
+    @Test
+    fun archiveBackupIsNotReplacedUntilEveryExistingEntryPassesCatalogPreflight() {
+        val shelf = File("src/main/java/app/badcat/client/LocalBookShelfActivity.kt").readText()
+        val archive = shelf.substringAfter("private fun importArchive(")
+            .substringBefore("private fun sha256(")
+        val preflight = archive.indexOf("validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)")
+        val durableArchivePublish = archive.indexOf("File(temporaryArchiveUri.path ?: error(\"临时压缩包路径为空\")).inputStream()")
+        val grantRetain = archive.indexOf("grant.retain()")
+        val extractedBookPublish = archive.indexOf("source.inputStream()")
+        assertTrue(preflight >= 0)
+        assertTrue(durableArchivePublish > preflight)
+        assertTrue(grantRetain > durableArchivePublish)
+        assertTrue(extractedBookPublish > grantRetain)
+    }
+
+
 }

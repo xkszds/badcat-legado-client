@@ -372,60 +372,77 @@ class LocalBookShelfActivity : Activity() {
     private fun importArchive(uri: Uri, resultFlags: Int): LocalBookImportResult {
         val archiveKey = sha256(uri.toString())
         val grant = takeReadGrant(uri, resultFlags)
-        // Once the original archive is atomically copied into app-private storage, all
-        // later extraction and recovery use that private copy rather than the SAF provider.
-        val (archiveName, persistentRoot, archiveCopyUri) = try {
+        try {
             val archiveName = File(displayName(uri)).name
-            require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") { "压缩包文件名无效" }
+            require(archiveName.isNotBlank() && archiveName != "." && archiveName != "..") {
+                "压缩包文件名无效"
+            }
             val persistentRoot = File(filesDir, "local_book_archives/$archiveKey").apply { mkdirs() }
-            val archiveCopyUri = persistLocalFileCopy(
+            val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
+                deleteRecursively()
+                mkdirs()
+            }
+            val temporaryArchiveRoot = File(temporaryRoot, "archive").apply { mkdirs() }
+            val extractionRoot = File(temporaryRoot, "entries").apply { mkdirs() }
+
+            // Stage and extract first. Never replace the durable recovery archive until
+            // every existing book entry has passed its catalog identity preflight.
+            val temporaryArchiveUri = persistLocalFileCopy(
                 contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
+                temporaryArchiveRoot,
+                archiveName,
+            )
+            val extracted = ArchiveUtils.deCompress(
+                temporaryArchiveUri,
+                extractionRoot.absolutePath,
+            ) { entry -> AppPattern.bookFileRegex.matches(entry) }
+            require(extracted.isNotEmpty()) { "压缩包中没有支持的小说文件" }
+            val duplicateNames = extracted.groupBy { it.name }.filterValues { it.size > 1 }.keys
+            require(duplicateNames.isEmpty()) {
+                "压缩包内存在同名小说文件，无法安全建立独立书籍身份：${duplicateNames.joinToString()}"
+            }
+
+            extracted.forEach { source ->
+                val targetBookUri = Uri.fromFile(File(persistentRoot, source.name))
+                validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
+            }
+
+            // The original SAF grant is retained only after the full archive has a
+            // durable private AtomicFile copy. Later work no longer needs the provider.
+            val archiveCopyUri = persistLocalFileCopy(
+                File(temporaryArchiveUri.path ?: error("临时压缩包路径为空")).inputStream(),
                 persistentRoot,
                 archiveName,
             )
-            Triple(archiveName, persistentRoot, archiveCopyUri)
+            grant.retain()
+
+            var imported = 0
+            val entryFailures = mutableListOf<String>()
+            extracted.forEach { source ->
+                try {
+                    // All existing paths have already passed catalog preflight. Each
+                    // extracted file is then atomically replaced before its DB commit.
+                    val extractedBookUri = persistLocalFileCopy(
+                        source.inputStream(),
+                        persistentRoot,
+                        source.name,
+                    )
+                    importOne(
+                        extractedBookUri,
+                        0,
+                        archiveName = archiveName,
+                        archiveUri = archiveCopyUri,
+                    )
+                    imported++
+                } catch (error: Exception) {
+                    if (Thread.currentThread().isInterrupted) throw error
+                    entryFailures += "${source.name}：${error.localizedMessage ?: error.javaClass.simpleName}"
+                }
+            }
+            return LocalBookImportResult(imported, entryFailures)
         } finally {
             grant.close()
         }
-        val temporaryRoot = File(cacheDir, "badcat_archive_import/$archiveKey").apply {
-            deleteRecursively()
-            mkdirs()
-        }
-        val extracted = ArchiveUtils.deCompress(
-            archiveCopyUri,
-            temporaryRoot.absolutePath,
-        ) { entry -> AppPattern.bookFileRegex.matches(entry) }
-        require(extracted.isNotEmpty()) { "压缩包中没有支持的小说文件" }
-        val duplicateNames = extracted.groupBy { it.name }.filterValues { it.size > 1 }.keys
-        require(duplicateNames.isEmpty()) {
-            "压缩包内存在同名小说文件，无法安全建立独立书籍身份：${duplicateNames.joinToString()}"
-        }
-        var imported = 0
-        val entryFailures = mutableListOf<String>()
-        extracted.forEach { source ->
-            try {
-                // Re-importing the same archive targets the same persistent book path.
-                // Validate before publishing, then replace the file atomically.
-                val targetBookUri = Uri.fromFile(File(persistentRoot, source.name))
-                validateLocalArchiveEntryCatalog(targetBookUri.toString(), source)
-                val extractedBookUri = persistLocalFileCopy(
-                    source.inputStream(),
-                    persistentRoot,
-                    source.name,
-                )
-                importOne(
-                    extractedBookUri,
-                    0,
-                    archiveName = archiveName,
-                    archiveUri = archiveCopyUri,
-                )
-                imported++
-            } catch (error: Exception) {
-                if (Thread.currentThread().isInterrupted) throw error
-                entryFailures += "${source.name}：${error.localizedMessage ?: error.javaClass.simpleName}"
-            }
-        }
-        return LocalBookImportResult(imported, entryFailures)
     }
 
     private fun sha256(value: String): String {
