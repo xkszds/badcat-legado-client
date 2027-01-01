@@ -318,6 +318,44 @@ class BatchContentContextTest {
     }
 
     @Test
+    fun typedBatchCommitPreservesChapterTitleAndImageMetadataFromDetachedRawHtmlResult() {
+        val canonical = chapter(50, "/read/50.html", "目录原标题")
+        val analyzed = canonical.copy(
+            title = "正文解析标题",
+            imgUrl = "https://example.com/chapter-cover.jpg",
+        )
+        val token = io.legado.app.help.book.ContentSaveToken(
+            io.legado.app.help.book.ContentSaveKey(book.bookUrl, canonical.index),
+            "folder",
+            0L,
+        )
+        var savedChapter: BookChapter? = null
+        val context = BatchContentContext(
+            bookSource,
+            book,
+            listOf(canonical),
+            saveTokens = mapOf(canonical.index to token),
+            releaseSaveToken = {},
+            typedContentSaver = { _, _, chapter, _, _ ->
+                savedChapter = chapter
+                true
+            },
+        )
+        context.enableTypedRawResponseMode()
+
+        context.saveTypedRawResponseContents(listOf(analyzed to "净化后的正文"))
+        context.close()
+
+        assertEquals("正文解析标题", savedChapter?.title)
+        assertEquals("https://example.com/chapter-cover.jpg", savedChapter?.imgUrl)
+        assertEquals(canonical.bookUrl, savedChapter?.bookUrl)
+        assertEquals(canonical.index, savedChapter?.index)
+        assertEquals("目录原标题", canonical.title)
+        assertNull(canonical.imgUrl)
+        assertTrue(context.isSaved(canonical))
+    }
+
+    @Test
     fun typedBatchSaveFailureLeavesOnlyFailedChaptersForSingleChapterFallback() {
         val first = chapter(51, "/read/51.html", "第五十一章")
         val second = chapter(52, "/read/52.html", "第五十二章")

@@ -2283,3 +2283,10 @@
 - 单章类型化 raw-response 保存与批量类型化 raw-response 默认保存器启用章节元数据持久化。
 - 回归源码已增加，但 Kotlin/JUnit、Gradle、Android 和真实书源→PPRule→Canvas 均未运行；此记录不改变任何验证状态或项目完成状态。
 - 本次未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据。
+
+
+## 2027-01-01｜第五类 #120 实现记录（非验收结论）
+
+- 批量类型化 JS raw-response 保存时，保留每章净化解析得到的 title/imgUrl 元数据，同时继续以 canonical 目录章节的 bookUrl/index 作为身份来源；不把 detached chapter 的可变身份字段带入持久化。
+- 新增批量上下文回归源码，尚未编译或运行。Kotlin/JUnit、Gradle、Android 和真实 JS 批量书源→PPRule→缓存→Canvas 均未运行；本记录不改变验证状态或项目完成状态。
+- 未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据。

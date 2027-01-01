@@ -1,6 +1,6 @@
 # 第五类当前执行摘要（2027-01-01）
 
-- 唯一开发主线：`main`；#118 已提交于 `185d2a1aaf76e2947fcfe5a9b06b9d05d2bab0c8`，本轮 #119 基于该 SHA 推进第五类专属任务至119。
+- 唯一开发主线：`main`；#119 已提交于 `52454c9db6920a2d774abdd606a3a08854e0f75f`，本轮 #120 基于该 SHA 推进第五类专属任务至120。
 - 用户主动打开普通 HTTP(S) 页面后才自动检查当前 DOM；不自动搜站/遍历网站/预置20站入口。原20站+5小站只作外部跨站兼容测试样本。
 - 编号103移除自动网站探索器；104/105补齐短目录、表格目录和章节查询参数；106修复 jsoup XPath 根路径；107/108补齐直达章节入口并修复旧选书上下文阻断；109收紧章节 URL 信号及身份关联，防止同 Host 不同作品串用身份。
 - #110 清理未接入生产链的同章续页发现/合并辅助代码；当前 WAP 章节按单响应进入 Canvas，只保留同源 URL 门禁。单章节导航禁用，缺失/不支持内容明确提示，不恢复旧 WebView 回退。
@@ -13,8 +13,9 @@
 - #114 修复 #113 独立章节 DOM 识别回调线程：DOM 分析留在 Dispatchers.IO，结果通过 execute 的 onSuccess/onError（默认 Dispatchers.Main）回调 Activity，避免后台线程触碰 WebView/Activity UI；修正生产链契约中的旧作品名回退断言，并增加线程边界源码断言。源码已复核，测试未运行。
 - #113 增加有界 DOM 语义识别：NovelStella 两段 slug + 同 Host 作品 breadcrumb + 长正文；Katalepsis 日期路径 + 编号标题 + Next Chapter + 长正文。旧选书上下文不匹配时先在 ViewModel IO 上下文识别当前 DOM，只有识别成功才进入独立章节链；不识别时不串用旧身份。新增正负向回归源码，未运行。
 - #119 修复 Legado JS 类型化原始 HTML 正文分支遗漏 ContentRule.title 与章节元数据保存的问题；单章和批量路径均按 Legado 标题/标题图片语义更新章节元数据，回归源码尚未运行。
+- #120 修复批量 raw-response 的 detached chapter 元数据在 canonical 身份快照重建时丢失的问题；提交时仅合并解析后的 title/imgUrl，保留 canonical bookUrl/index 和其余目录字段；回归源码尚未运行。
 - Web/WAP 搜索净化链与 Legado JS/raw-response 书源净化链保持独立。小说范围内不接入漫画/视频。
-- 验证边界：#119 新增 Kotlin/JUnit 回归源码未编译/运行（当前容器无 Gradle、jsoup/coroutines 依赖缓存）；Android 构建及真实 WebView→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
+- 验证边界：#120 新增 Kotlin/JUnit 回归源码未编译/运行（当前容器无 Gradle、jsoup/coroutines 依赖缓存）；Android 构建及真实 WebView→PPRule→Canvas 端到端未运行。未触发 CI，提交使用 `[skip ci]`；不访问停用服务器，不修改原版 APK/DEX/原始数据。
 
 ---
 

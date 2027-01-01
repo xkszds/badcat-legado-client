@@ -1,3 +1,14 @@
+# 第五类专属编号120｜批量 JS 原始 HTML 保存保留解析后的章节元数据（2027-01-01）
+
+- 基于 main `52454c9db6920a2d774abdd606a3a08854e0f75f`，承接 #119。仅处理小说 Legado JS 类型化 raw-response 批量保存；Web/WAP DOM 链与 legacy JS getContent 字符串链保持独立。不访问服务器/外部网站，不自动探索站点。
+- 根因：#119 已让批量 raw-response 在每章解析原始 HTML 时更新 detached BookChapter 的 title/imgUrl，并让 typed saver 开启 saveChapterMetadata；但 `BatchContentContext.resolveChapter(index, bookUrl)` 返回 detached copy，`saveTypedRawResponseContents` 随后只从 canonical 目录章节复制 bookUrl/index，丢弃 detached copy 的 title/imgUrl。批量模式因此仍会保存目录旧标题/旧封面，单章模式不受此问题影响。
+- 修复：批量提交快照继续以 canonical 章节作为身份与其余目录字段来源，只把已解析 detached 章节的 title/imgUrl 合并进持久化副本；不信任 detached 对象可变的 bookUrl/index，不改变批次身份门禁、token fence、同步提交边界。
+- 新增 BatchContentContext 回归：传入带新标题和封面 URL 的 detached chapter，断言 saver 收到更新元数据，同时 bookUrl/index 仍来自 canonical，原 canonical 对象不被修改，保存状态正确。
+- 静态调用链确认 #119 的 titleRule 在批量每章解析时更新 detached chapter；#120 修复该元数据穿过批量身份快照的最后一段。测试源码未编译/运行。
+- Kotlin/JUnit、Gradle、Android、真实 JS 批量书源→PPRule→缓存→Canvas 未运行；不触发 CI、不修改 workflow、不访问服务器、不修改原版 APK/DEX/原始数据。总完成清单仅追加实现记录，不修改验证状态。下一编号121。
+
+---
+
 # 第五类专属编号119｜Legado JS 原始 HTML 正文保留章节标题与元数据（2027-01-01）
 
 - 基于 main `185d2a1aaf76e2947fcfe5a9b06b9d05d2bab0c8`，承接 #118。只处理小说 Legado JS/raw-response 链；与 Web/WAP 当前 DOM 学习链保持独立。不访问服务器/外部网站，不自动探索站点。

@@ -534,3 +534,11 @@ The Android runtime and source integration are implemented but have not yet been
 - 修复：使用原始 HTML/最终 URL 的 AnalyzeRule 上下文执行 titleRule；复用上游标题图片解析，更新 chapter.title、chapter.imgUrl、chapter.titleMD5。单章 typed raw-response 保存及批量 typed raw-response 默认 saver 均启用 saveChapterMetadata。
 - 新增生产链源码契约回归，覆盖 titleRule、标题图片、MD5 清理及单章/批量元数据保存。测试未运行。
 - Web/WAP DOM 净化链、legacy JS getContent 字符串链均未改动；未访问服务器/外部网站、未触发 CI、未修改原版 APK/DEX/原始数据/workflow；未修改总完成清单验证状态。
+
+
+## 2027-01-01｜第五类 #120：批量 JS 原始 HTML 保存保留章节元数据
+
+- 追踪 #119 批量链：JS batch response → resolveChapter(index, bookUrl) detached copy → analyzeJsRawNovelContent 更新 title/imgUrl → saveTypedRawResponseContents。最后一步重建 canonical chapter snapshot 时只复制 bookUrl/index，丢弃了解析后的 title/imgUrl；因此批量 raw-response 仍会持久化旧目录标题/封面。
+- 修复为从 canonical 章节保留稳定身份和目录字段，只合并 detached 解析结果的 title/imgUrl；不把 detached bookUrl/index 当作可信身份，不改变 token/version fence 和同步批量提交。
+- 新增 BatchContentContext 回归源码，覆盖元数据保留、身份字段来自 canonical、原 canonical 对象不变及 saved 状态。测试未运行。
+- 未触发 CI、未修改 workflow、未访问服务器/外部网站、未修改原版 APK/DEX/原始数据。

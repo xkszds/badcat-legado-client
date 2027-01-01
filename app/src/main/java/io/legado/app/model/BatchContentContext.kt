@@ -237,9 +237,15 @@ class BatchContentContext(
             val token = saveTokens[identity.index]
                 ?: throw NoStackTraceException("批量正文缺少请求开始时的缓存版本: ${identity.index}")
             coroutineContext.ensureActive()
+            // Keep the canonical batch identity and all request-owned catalog fields,
+            // but carry forward title/image metadata derived from this chapter's raw HTML.
+            // resolveChapter() intentionally returns a detached copy; dropping these two
+            // fields here would silently discard ContentRule.title results in batch mode.
             val chapterForSave = canonical.copy(
                 bookUrl = identity.bookUrl,
                 index = identity.index,
+                title = chapter.title,
+                imgUrl = chapter.imgUrl,
             )
             PreparedSave(
                 identity.index,
