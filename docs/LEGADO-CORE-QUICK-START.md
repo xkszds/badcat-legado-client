@@ -1,5 +1,6 @@
 # 第五类当前执行摘要（2027-01-02）
 - #155 闭合 content-URI EPUB 归档缓存生命周期：`getEpubFile` 与失效清理共用进程级 owner 锁，替换通过 `AtomicFile` 完整发布；启动时依据当前书架 EPUB `originName` 清除孤儿归档。新增 Android instrumentation 回归覆盖失败替换保留旧文件、孤儿清理及 owner 锁互斥；未运行。固定上游 `clearInvalidCache` 会清理 epub 目录，当前 fork 原先缺少对应入口；本轮只补 EPUB 清理，不扩展到上游其他缓存/临时文件清理。
+- #154 完成 `book_cache` 非正文/图片辅助文件与 fence 覆盖审查：正文由 `ContentSaveFence + AtomicFile` 管理，图片由 `ImageCacheFence`、按路径锁及 `AtomicFile` 管理，`.nr` marker 已在 #153 纳入 fence；`.reversed` 只有删除点，没有生产写入者；目录合并递归覆盖所有文件。未发现其他 per-book 辅助文件生产写入路径，因此无生产代码改动、无新增测试。确认同级 `downloadDir/epub` 属独立缓存，转 #155 审查。
 
 - #153 修复章节重复标题 `.nr` marker 绕过正文缓存清理/迁移 fence：marker 读写、删除、目录扫描统一使用 `contentSaveFence → BookHelp owner monitor`；ContentProcessor marker set 改为并发集合，单书/global clear 清理内存状态，目录迁移（含部分失败）后按源/目标实际文件刷新缓存。新增 Android instrumentation 与 JVM 源码契约回归，NOT RUN；未触发 CI。
 - #152 复核缓存迁移与图片读取同步边界：BookHelp 迁移在同一 owner monitor 内先失效源/目标 folder generation，再递归合并；本地归档提取与网络图片写入均通过按绝对路径锁及 generation 复核，目标文件通过同目录临时文件完成后才 rename 暴露。ImageProvider 可能持有迁移前已打开的旧文件读取，但 bitmap key 属旧 generation，迁移后不会再次命中；未发现需改生产代码的同步缺陷。新增 JVM 回归锁定 fallback 复制期间最终目标路径始终不可见，完成后才出现完整文件。测试 NOT RUN；未触发 CI。

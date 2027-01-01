@@ -2,6 +2,7 @@ package io.legado.app.help.book
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -15,11 +16,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EpubArchiveCacheInstrumentedTest {
 
+    private fun newTempDirectory(prefix: String): File {
+        val cacheDir = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+        val directory = File.createTempFile(prefix, ".dir", cacheDir)
+        check(directory.delete())
+        check(directory.mkdir())
+        return directory
+    }
+
     @Test
     fun failedReplacementRestoresThePreviouslyPublishedArchive() {
-        val directory = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
-            .resolve("epub-cache-regression")
-            .apply { mkdirs() }
+        val directory = newTempDirectory("epub-cache")
         val target = directory.resolve("sample.epub")
         target.writeText("previous-complete-archive")
         try {
@@ -38,9 +45,7 @@ class EpubArchiveCacheInstrumentedTest {
 
     @Test
     fun cleanupKeepsReferencedArchivesAndRemovesOrphans() {
-        val directory = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
-            .resolve("epub-cleanup-regression")
-            .apply { mkdirs() }
+        val directory = newTempDirectory("epub-clean")
         val retained = directory.resolve("kept.epub").apply { writeText("kept") }
         val orphan = directory.resolve("orphan.epub").apply { writeText("orphan") }
         try {
