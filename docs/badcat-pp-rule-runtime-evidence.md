@@ -198,3 +198,8 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - Static call-chain review found the safe PPRule fragment retained element `id` attributes until `HtmlFormatter.formatKeepImgAndSafeAnchors`, but that formatter strips most element tags before `CssChapterContentParser` extracts `[id]` / `a[name]` document anchors.
 - The PPRule-preserving formatter now emits a retained named-anchor marker immediately before each non-empty id-bearing element. Existing matching `a[name]` is not duplicated; ordinary formatter behavior and image/link normalization remain unchanged.
 - Regression source covers IDs on section, paragraph, and linked-anchor elements. Kotlin/JUnit, Gradle, Android, and real WebView/Canvas remain NOT RUN.
+## #135 PPRule safe-fragment block separators (2027-01-01)
+
+- Pinned upstream `HtmlFormatter` uses a narrow wrap-tag set (div/p/br/hr/hN/article/dd/dl). The ordinary formatter retains that exact behavior.
+- The Badcat PPRule-safe fragment path now uses a separate block-boundary set for list items, definition lists, table rows/cells, and common semantic block elements before stripping those tags. This prevents adjacent list/cell/blockquote/section text from collapsing together before Canvas text parsing.
+- Regression source covers list items, table cells, semantic blocks, and unchanged ordinary formatter list behavior. Kotlin/JUnit, Gradle, Android, and real WebView/Canvas remain NOT RUN.

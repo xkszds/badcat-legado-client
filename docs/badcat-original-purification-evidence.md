@@ -580,3 +580,8 @@ The Android runtime and source integration are implemented but have not yet been
 - `BadcatWapPageParser.extractSafeNovelContentHtml` 保留选中正文元素的 id；`BookContent` 对 Badcat 安全片段调用 `HtmlFormatter.formatKeepImgAndSafeAnchors`，再由 `CssChapterContentParser.parseRenderedContent` 将 HTML id/name 变成 Canvas 文档锚点。
 - 原 formatter 会剥除 p/section/div 等普通元素标签，因此这些元素上的 id 在 Canvas 锚点提取前丢失。现只在保留安全锚点的 formatter 路径中，把非空 id 投影成紧邻元素之前的 `<a name="..."></a>`；已有 `a[name]` 不重复生成，href 与 img 处理保持不变。
 - 新增 formatter 回归源码覆盖 section、p、带 href 的 a 元素 id。未执行 Kotlin/JUnit、Gradle、Android 或真实 WebView/Canvas 运行；本记录仅为静态实现与源码覆盖，不是设备验收。
+## 2027-01-01｜第五类 #135：PPRule 安全 HTML 块级分隔符投影
+
+- 固定上游 Legado `HtmlFormatter` 的 wrap 集合只有 div/p/br/hr/hN/article/dd/dl；普通 formatter 保持这一兼容行为。PPRule 安全片段随后交给 Canvas HTML→文本解析，若 li/td/th/blockquote/section 等标签先被剥除且不插入分隔符，列表项、表格单元格或语义块内容可能直接粘连。
+- 仅对 `formatKeepImgAndSafeAnchors` 增加独立安全块标签集合，在移除标签前转换为换行；覆盖列表/定义列表/表格结构与常见语义块。普通 `format`、`formatIntro`、`formatKeepImg` 仍使用原上游 wrap 集合。
+- 回归源码覆盖列表项、表格单元格、blockquote/section 边界，并保护普通 formatter 的旧列表标签行为。未执行 Kotlin/JUnit、Gradle、Android 或真实 WebView/Canvas。

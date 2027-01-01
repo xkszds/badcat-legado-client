@@ -10,6 +10,8 @@ object HtmlFormatter {
     private val espRegex = "(&ensp;|&emsp;)".toRegex()
     private val noPrintRegex = "(&thinsp;|&zwnj;|&zwj;|\\u2009|\\u200C|\\u200D)".toRegex()
     private val wrapHtmlRegex = "</?(?:div|p|br|hr|h\\d|article|dd|dl)[^>]*>".toRegex()
+    private val safePpRuleBlockWrapHtmlRegex =
+        "</?(?:div|p|br|hr|h\\d|article|section|main|header|footer|nav|aside|figure|figcaption|blockquote|pre|address|form|fieldset|details|summary|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th)[^>]*>".toRegex(RegexOption.IGNORE_CASE)
     private val commentRegex = "<!--[^>]*-->".toRegex()
     private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
     private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[ >])[^<>]*>".toRegex(RegexOption.IGNORE_CASE)
@@ -31,7 +33,12 @@ object HtmlFormatter {
 
     fun formatIntro(html: String?): String = formatText(html, otherHtmlRegex, "")
 
-    private fun formatText(html: String?, otherRegex: Regex, paragraphIndent: String): String {
+    private fun formatText(
+        html: String?,
+        otherRegex: Regex,
+        paragraphIndent: String,
+        blockWrapRegex: Regex = wrapHtmlRegex,
+    ): String {
         html ?: return ""
         return normalizeEscapedLineBreaks(html).replace(nbspRegex, " ").replace(espRegex, " ")
             .replace(noPrintRegex, "").replace(wrapHtmlRegex, "\n").replace(commentRegex, "")
@@ -47,7 +54,7 @@ object HtmlFormatter {
      * Keep those anchors intact for the native Canvas link/source-map parser.
      */
     fun formatKeepImgAndSafeAnchors(html: String?, redirectUrl: URL? = null): String =
-        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex)
+        formatKeepMedia(preserveDocumentAnchors(html), redirectUrl, notImgOrAnchorHtmlRegex, safePpRuleBlockWrapHtmlRegex)
 
     /**
      * Canvas reads HTML id/name targets before converting markup to text.
@@ -68,9 +75,14 @@ object HtmlFormatter {
         return body.html()
     }
 
-    private fun formatKeepMedia(html: String?, redirectUrl: URL?, stripTags: Regex): String {
+    private fun formatKeepMedia(
+        html: String?,
+        redirectUrl: URL?,
+        stripTags: Regex,
+        blockWrapRegex: Regex = wrapHtmlRegex,
+    ): String {
         html ?: return ""
-        val source = format(html, stripTags)
+        val source = formatText(html, stripTags, "　　", blockWrapRegex)
         val matcher = formatImagePattern.matcher(source)
         var appendPosition = 0
         val output = StringBuilder()
