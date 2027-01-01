@@ -238,4 +238,16 @@ class BadcatWapProductionChainContractTest {
         val primary = File(path)
         return if (primary.isFile) primary else File("app/$path")
     }
+
+    @Test
+    fun persistedGeneratedContentRulesAreRevalidatedAgainstTheLiveDomBeforeCanvasExtraction() {
+        val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
+        val validation = model.substringAfter("var storedFragment = storedRule?.let { rule ->")
+            .substringBefore("if (storedFragment !is EngineResult.Success && storedRule != null)")
+        assertTrue(validation.contains("validateCurrentContentCandidate"))
+        assertTrue(validation.contains("if (stillSafe)"))
+        assertTrue(model.contains("Generated WAP novel content rule no longer matches a clean current-page body"))
+        assertTrue(model.contains("invalidateVerifiedContentRule(context, pageUrl)"))
+    }
+
 }

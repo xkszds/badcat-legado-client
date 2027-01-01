@@ -281,9 +281,19 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     is EngineResult.Success -> result.value
                 }
                 var storedFragment = storedRule?.let { rule ->
-                    BadcatWapPageParser.extractSafeNovelContentHtml(
-                        document, baseConfig.copy(contentRule = rule), parseContext,
-                    )
+                    val stillSafe = when (val validation = BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(
+                        document, rule, parseContext,
+                    )) {
+                        is EngineResult.Failure -> throw NoStackTraceException(validation.message)
+                        is EngineResult.Success -> validation.value
+                    }
+                    if (stillSafe) {
+                        BadcatWapPageParser.extractSafeNovelContentHtml(
+                            document, baseConfig.copy(contentRule = rule), parseContext,
+                        )
+                    } else {
+                        null
+                    }
                 }
                 if (storedFragment !is EngineResult.Success && storedRule != null) {
                     BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, pageUrl)
@@ -302,6 +312,14 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                             (staticFragment as? EngineResult.Failure)?.message
                                 ?: "No static or cross-page-verified WAP novel content rule is available for this Host",
                         )
+                    when (val validation = BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(
+                        document, fallbackRule, parseContext,
+                    )) {
+                        is EngineResult.Failure -> throw NoStackTraceException(validation.message)
+                        is EngineResult.Success -> if (!validation.value) throw NoStackTraceException(
+                            "Generated WAP novel content rule no longer matches a clean current-page body",
+                        )
+                    }
                     when (val result = BadcatWapPageParser.extractSafeNovelContentHtml(
                         document, baseConfig.copy(contentRule = fallbackRule), parseContext,
                     )) {

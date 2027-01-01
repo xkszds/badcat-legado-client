@@ -493,4 +493,80 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
     }
 
+
+    @Test
+    fun revalidatesPersistedContentXPathWhenLaterPageAddsNestedPaywallNoise() {
+        val clean = chapter("https://book.example/read/1")
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(clean),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(clean, candidate.rule),
+        ).value)
+
+        val changed = clean.copy(
+            body = clean.body.replace(
+                "</article>",
+                """<div class="vip-paywall">VIP章节需要订阅本章才能继续阅读</div></article>""",
+            ),
+        )
+        assertFalse(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(changed, candidate.rule),
+        ).value)
+    }
+
+    @Test
+    fun rejectsPersistedContentXPathThatExpandsToMultipleNodesOnCurrentPage() {
+        val document = chapter("https://book.example/read/1")
+        val ambiguous = BadcatPpRule(
+            ruleTypeValue = BadcatPpRuleType.XPATH.wireValue,
+            pageRule = "//article",
+        )
+        val duplicated = document.copy(
+            body = document.body.replace(
+                "</main>",
+                """<article><p>正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段正文片段</p></article></main>""",
+            ),
+        )
+        assertFalse(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(duplicated, ambiguous),
+        ).value)
+    }
+
+    @Test
+    fun mixedBookIntroductionAndChapterBodySelectsOnlyTheChapterAndRejectsVipWrapper() {
+        val paragraphs = (1..8).joinToString("") {
+            "<p>章节正文段落 $it，人物继续前行并展开新的故事情节。</p>"
+        }
+        val document = SourceDocument(
+            "https://book.example/read/42",
+            """<main>
+                <section class="book-intro"><p>作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容作品简介内容</p></section>
+                <article id="chapter-body">$paragraphs</article>
+                <div class="vip-lock">登录后阅读剩余章节</div>
+            </main>""",
+        )
+        val candidates = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document),
+        ).value
+        assertTrue(candidates.any { it.xpath.endsWith("/article[1]") })
+        assertTrue(candidates.none { it.xpath.endsWith("/main[1]") || it.xpath.endsWith("/section[1]") })
+    }
+
+    @Test
+    fun refusesAChapterContainerThatContainsOnlyVipTruncatedContentAndUnlockPrompt() {
+        val paragraphs = (1..8).joinToString("") {
+            "<p>章节正文段落 $it，人物继续前行并展开新的故事情节。</p>"
+        }
+        val document = SourceDocument(
+            "https://book.example/read/43",
+            """<article id="reader-content">$paragraphs
+                <div data-paywall="true">本章为VIP章节，请购买本章后继续阅读</div>
+            </article>""",
+        )
+        assertIs<EngineResult.Failure>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document),
+        )
+    }
+
 }

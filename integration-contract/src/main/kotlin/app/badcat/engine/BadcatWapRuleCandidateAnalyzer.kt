@@ -515,6 +515,47 @@ object BadcatWapRuleCandidateAnalyzer {
     }
 
     /**
+     * Re-check a persisted generated XPath against the live page before using it.
+     * Two-page verification proves a rule on its samples; it does not prove that
+     * later pages have not added paywall, synopsis, recommendation or other noise.
+     */
+    fun validateCurrentContentCandidate(
+        document: SourceDocument,
+        rule: BadcatPpRule,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<Boolean> {
+        coroutineContext?.ensureActive()
+        if (document.body.length > MAX_DOCUMENT_CHARS) return EngineResult.Failure(
+            EngineErrorCode.UNSUPPORTED_RULE, "WAP content candidate page exceeds the configured size limit",
+        )
+        if (normalizedHost(document.url) == null) return EngineResult.Failure(
+            EngineErrorCode.INVALID_SOURCE, "WAP content candidate requires a safe HTTP(S) page URL",
+        )
+        if (rule.ruleType != BadcatPpRuleType.XPATH || rule.pageRule.isBlank() || rule.pageRule.length > MAX_XPATH_CHARS) {
+            return EngineResult.Success(false)
+        }
+        val selected = when (val result = XPathRuleEvaluator.evaluateNodes(document, rule.pageRule, coroutineContext)) {
+            is EngineResult.Failure -> return result
+            is EngineResult.Success -> result.value
+        }
+        if (selected.size != 1 || !selected.single().isElement) return EngineResult.Success(false)
+        val element = selected.single().asElement()
+        val textLength = element.text().trim().length
+        val paragraphs = element.select("p").size
+        val linkChars = element.select("a").sumOf { it.text().length }
+        val linkRatio = (linkChars.toDouble() / textLength.coerceAtLeast(1)).coerceIn(0.0, 1.0)
+        coroutineContext?.ensureActive()
+        return EngineResult.Success(
+            element.normalName() in CONTENT_TAGS &&
+                textLength >= MIN_VERIFICATION_TEXT_CHARS &&
+                !(paragraphs < 2 && textLength < MIN_CONTENT_TEXT_CHARS * 2) &&
+                linkRatio <= MAX_LINK_TEXT_RATIO &&
+                !isExcluded(element) &&
+                !hasExcludedDescendant(element),
+        )
+    }
+
+    /**
      * Resolve and validate a candidate TOC href using the same URL identity that the
      * novel TransList adapter stores. The returned string is also the de-duplication key.
      */
@@ -577,9 +618,18 @@ object BadcatWapRuleCandidateAnalyzer {
         }
 
     private fun hasExcludedMarker(element: Element, allowChapterList: Boolean = false): Boolean {
-        val marker = listOf(element.id(), element.className(), element.attr("role"))
-            .joinToString(" ").lowercase()
-        return EXCLUDED_MARKERS.any {
+        val marker = listOf(
+            element.id(), element.className(), element.attr("role"), element.attr("aria-label"),
+            element.attr("data-vip"), element.attr("data-paywall"), element.attr("data-locked"),
+            element.attr("data-status"),
+        ).joinToString(" ").lowercase()
+        val ownText = element.ownText().trim().lowercase().takeIf { it.length <= 120 }.orEmpty()
+        val paywallText = listOf(
+            "vip章节", "本章为vip", "订阅本章", "购买本章", "解锁本章",
+            "付费阅读", "登录后阅读", "剩余内容", "剩余章节", "查看完整章节",
+            "章节试看", "收费章节", "看全文",
+        ).any(ownText::contains)
+        return paywallText || EXCLUDED_MARKERS.any {
             marker.contains(it) && !(allowChapterList && it == "chapter-list")
         }
     }
@@ -656,7 +706,11 @@ object BadcatWapRuleCandidateAnalyzer {
         "comment", "advert", "ads", "toolbar", "pagination", "chapter-list",
         "recommendation", "recommend-list", "related-books", "comment-list", "book-comment",
         "ad-box", "ad_box", "ad-container", "guanggao", "tuijian", "pinglun", "shuyouquan",
+        "book-info", "book-intro", "book-description", "book-summary", "synopsis", "introduction",
+        "vip", "vip-content", "vip-lock", "paywall", "pay-wall", "locked-content", "subscribe", "subscription", "purchase", "unlock",
         "广告", "广告位", "广告区", "推荐", "猜你喜欢", "相关推荐",
         "评论", "评论区", "书友圈", "热评", "打赏", "排行榜",
+        "书籍简介", "作品简介", "内容简介", "作者简介", "作品介绍",
+        "付费章节", "订阅区", "购买章节", "解锁章节", "章节试看",
     )
 }
