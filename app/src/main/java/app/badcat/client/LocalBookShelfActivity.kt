@@ -388,8 +388,8 @@ class LocalBookShelfActivity : Activity() {
             }
             val extractionRoot = File(temporaryRoot, "entries").apply { mkdirs() }
 
-            // Stage the source in app-private AtomicFile storage, then release the SAF
-            // grant immediately. Preflight and final publication no longer need the provider.
+            // Stage the source in app-private AtomicFile storage for preflight.
+            // Keep the lease until the durable recovery archive is published below.
             val temporaryArchiveUri = persistLocalFileCopy(
                 contentResolver.openInputStream(uri) ?: throw IOException("无法读取原始压缩包"),
                 temporaryArchiveRoot,
