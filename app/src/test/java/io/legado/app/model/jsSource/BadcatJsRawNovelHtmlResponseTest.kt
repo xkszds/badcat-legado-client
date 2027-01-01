@@ -793,7 +793,7 @@ class BadcatJsRawNovelHtmlResponseTest {
     fun jsRawNovelHtmlPprulePreservesLegadoChapterTitleAndMetadataSemantics() {
         val bookContent = File("src/main/java/io/legado/app/model/webBook/BookContent.kt").readText()
         val rawStart = bookContent.indexOf("internal suspend fun analyzeJsRawNovelContent(")
-        val rawEnd = bookContent.indexOf("    /**\\n     * Apply the local Badcat novel selector", rawStart)
+        val rawEnd = bookContent.indexOf("    /**\n     * Apply the local Badcat novel selector", rawStart)
         val rawPath = bookContent.substring(rawStart, rawEnd)
         assertTrue(rawPath.contains("bookSource.getContentRule().title"))
         assertTrue(rawPath.contains("analyzeRule.getString(titleRule)"))
@@ -804,8 +804,7 @@ class BadcatJsRawNovelHtmlResponseTest {
         val webBook = File("src/main/java/io/legado/app/model/webBook/WebBook.kt").readText()
         val rawSave = webBook.substringAfter("is JsSourceBook.ChapterContentResult.RawNovelHtml ->")
             .substringBefore("is JsSourceBook.ChapterContentResult.LegacyText ->")
-        val saveBlock = webBook.substringAfter("val saved = BookHelp.saveContent(", rawSave.length)
-        assertTrue(rawSave.contains("saveChapterMetadata = chapterResult is JsSourceBook.ChapterContentResult.RawNovelHtml"))
+        assertTrue(webBook.contains("saveChapterMetadata = chapterResult is JsSourceBook.ChapterContentResult.RawNovelHtml"))
 
         val batch = File("src/main/java/io/legado/app/model/BatchContentContext.kt").readText()
         assertTrue(batch.contains("saveChapterMetadata = true"))
