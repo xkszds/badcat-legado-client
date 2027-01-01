@@ -2721,14 +2721,14 @@ internal class LegadoPageReaderView @JvmOverloads constructor(
             }
         }
         targets[url] = target
-        val isRemoteHttpImage = url.startsWith("http://", ignoreCase = true) ||
-            url.startsWith("https://", ignoreCase = true)
+        val hasExplicitResourceScheme = android.net.Uri.parse(url).scheme != null
+        val isProtocolRelative = url.startsWith("//")
         if (SvgUtils.isInlineSvgSource(url) ||
             LegadoPageDataImage.isDataImage(url) ||
-            (preferImageBitmapResolver && imageBitmapResolver != null && !isRemoteHttpImage)
+            (preferImageBitmapResolver && imageBitmapResolver != null &&
+                !hasExplicitResourceScheme && !isProtocolRelative)
         ) {
-            // Sanitized inline SVG and explicitly native-backed resources (such as PDF
-            // page indices) bypass Glide/network loading and use the generation-fenced
+            // Sanitized inline SVG and explicitly native-backed resources (such as PDF page indices and local archive hrefs) bypass Glide/network loading and use the generation-fenced
             // bitmap resolver directly.
             target.onLoadFailed(null)
             return
