@@ -5,7 +5,7 @@
 - 空白语义：`formatText` 的 `indent1Regex` 会把显式连续换行及其周围空白归一为单个换行；下游 `htmlToReadableContent` 按行 trim，并丢弃空白行。因此 `pre` 内缩进、空白段落和连续 `br` 不会保留为原样排版。这是既有文本投影归一策略，并非 #135 新引入的偏移错误；本次明确记录其行为，不擅自扩大为代码块排版功能。
 - 偏移语义：Canvas 图片、链接和文档锚点均在最终 `StringBuilder` 输出位置生成；Kotlin `String.length` 与公开模型的 UTF-16 offset 定义一致。块换行先进入最终文本，随后再计算 marker 位置，因此不会沿用格式化前的旧偏移。新增集成回归覆盖 emoji（代理对）、链接范围、图片偏移、section/link/paragraph 命名锚点及 pre/空白行归一。
 - 另新增连续 `br` 与空白段落回归，锁定当前投影会折叠为相邻非空段落之间的单个换行。未发现需修改生产算法的偏移缺陷。
-- 仅新增 app 回归源码及任务/证据文档；未改生产代码。Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN；不能登记为运行时通过。未触发 CI，未修改 workflow，未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据，也未修改总完成清单验收状态。
+- 源码复核同时发现 #135 原有三个分隔符测试把 `\\n` 写成了字面反斜杠+n，未真正断言换行；本编号将其修正为 Kotlin 换行转义 `\\n`（运行时为真实 LF），避免测试假通过。另新增 app 级 formatter→parser 回归源码及任务/证据文档；未改生产代码。Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN；不能登记为运行时通过。未触发 CI，未修改 workflow，未访问服务器/外部小说网站，未修改原版 APK/DEX/原始数据，也未修改总完成清单验收状态。
 - 下一编号137：审查安全块标签正则在大小写变化、跨行属性及带引号的 `>` 属性值下的边界；仅在可复现输入证明误匹配时调整。
  
 ---

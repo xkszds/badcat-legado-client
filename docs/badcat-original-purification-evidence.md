@@ -594,3 +594,8 @@ The Android runtime and source integration are implemented but have not yet been
 - #135 的安全块标签集合只作用于 PPRule 安全片段 formatter；普通 Legado formatter 仍走固定上游块标签集合。
 - `pre` 被视为块边界，但其缩进与空白行仍由现有换行归一和 Canvas 行解析折叠；连续显式换行/空白段落同样不会保留为空行。此处不声称支持代码块原样排版。
 - 图片/链接/文档锚点 offset 在 Canvas 最终文本 StringBuilder 中生成，按 UTF-16 长度计数；新增回归覆盖 emoji、图片、链接及命名锚点与块分隔组合。未发现偏移映射生产缺陷；测试尚未运行。
+
+
+### #136 回归断言校正补记
+
+- 复查 #135 新增的三个换行断言时发现，原测试字符串中的双反斜杠使其比较的是字面字符 `\\n`，而不是实际换行。#136 已改为 Kotlin 单反斜杠换行转义，并保留普通 formatter 不新增列表换行的边界断言。该修正只纠正测试预期，不改变生产格式化行为。
