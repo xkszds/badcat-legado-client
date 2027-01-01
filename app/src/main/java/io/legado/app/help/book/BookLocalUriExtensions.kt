@@ -16,9 +16,17 @@ import io.legado.app.utils.isUri
 import io.legado.app.utils.toastOnUi
 import splitties.init.appCtx
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 private val localUriCache = ConcurrentHashMap<String, Uri>()
+private val localUriMappingPreferences by lazy {
+    appCtx.getSharedPreferences("badcat_local_book_uri_map", 0)
+}
+private fun localUriMappingKey(bookUrl: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(bookUrl.toByteArray(Charsets.UTF_8))
+    return "uri_" + digest.joinToString("") { "%02x".format(it) }
+}
 
 val Book.isLocalTxt: Boolean
     get() = isLocal && originName.endsWith(".txt", ignoreCase = true)
@@ -103,6 +111,24 @@ internal fun FileDoc.findUniqueLocalBookFile(
 fun Book.getLocalUri(): Uri {
     if (!isLocal) throw NoStackTraceException("不是本地书籍")
     localUriCache[bookUrl]?.let { return it }
+    val mappedUri = localUriMappingPreferences.getString(localUriMappingKey(bookUrl), null)?.toUri()
+    if (mappedUri != null) {
+        val mappedRead = mappedUri.inputStream(appCtx)
+        val mappedStream = mappedRead.getOrNull()
+        if (mappedStream != null) {
+            mappedStream.use { }
+            cacheLocalUri(mappedUri)
+            return mappedUri
+        }
+        val mappedError = mappedRead.exceptionOrNull() ?: NoStackTraceException("未获取到文件")
+        if (!isMissingLocalBookFile(
+                isContentUri = mappedUri.isContentScheme(),
+                localFileExists = mappedUri.path?.let(::File)?.exists() == true,
+                error = mappedError,
+            )
+        ) throw mappedError
+        localUriMappingPreferences.edit().remove(localUriMappingKey(bookUrl)).apply()
+    }
 
     val uri = if (bookUrl.isUri()) bookUrl.toUri() else Uri.fromFile(File(bookUrl))
     val originalRead = uri.inputStream(appCtx)
@@ -183,7 +209,15 @@ fun Book.getArchiveUri(): Uri? {
 fun Book.cacheLocalUri(uri: Uri) {
     localUriCache[bookUrl] = uri
 }
-
+fun Book.persistLocalUri(uri: Uri) {
+    check(localUriMappingPreferences.edit().putString(localUriMappingKey(bookUrl), uri.toString()).commit()) {
+        "无法保存本地书籍文件位置"
+    }
+    cacheLocalUri(uri)
+}
+fun Book.clearPersistedLocalUri() {
+    localUriMappingPreferences.edit().remove(localUriMappingKey(bookUrl)).commit()
+}
 fun Book.removeLocalUriCache() {
     localUriCache.remove(bookUrl)
 }
