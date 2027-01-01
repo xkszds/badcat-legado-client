@@ -1618,7 +1618,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
     }
 
     private fun loadInitial(fallbackTitle: String) {
-        if (sourceId == BookType.localTag) {
+        if (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) {
             loadLocalInitial(fallbackTitle)
             return
         }
@@ -2498,7 +2498,7 @@ class SourceChapterActivity : FragmentActivity(), ReadAloudReaderHost {
      * normal on-demand navigation remains responsible for those chapters.
      */
     private fun scheduleBatchPrefetch(afterIndex: Int, catalog: List<BookChapter>) {
-        if (sourceId == BookType.localTag) return
+        if (sourceId == BookType.localTag || sourceId.startsWith("${BookType.localTag}::")) return
         if (batchPrefetchUnsupported || afterIndex !in catalog.indices || isFinishing || isDestroyed) return
         val candidates = synchronized(batchPrefetchScheduledChapterIndexes) {
             val pending = catalog.asSequence()

@@ -42,6 +42,8 @@ class SourceChapterLocalBookContractTest {
         assertTrue(replacement.contains("old.start == fresh.start"))
         assertTrue(replacement.contains("old.end == fresh.end"))
         assertTrue(replacement.contains("book.persistLocalUri(uri)"))
+        assertTrue(replacement.contains("BookHelp.clearCache(book)"))
+        assertTrue(replacement.contains("ContentProcessor.clearRemoveSameTitleCache(book)"))
 
         val resolver = File("src/main/java/io/legado/app/help/book/BookLocalUriExtensions.kt").readText()
         assertTrue(resolver.contains("MessageDigest.getInstance(\"SHA-256\")"))

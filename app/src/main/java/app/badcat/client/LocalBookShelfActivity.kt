@@ -14,6 +14,8 @@ import android.widget.Toast
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
+import io.legado.app.help.book.BookHelp
+import io.legado.app.help.book.ContentProcessor
 import io.legado.app.help.book.cacheLocalUri
 import io.legado.app.help.book.persistLocalUri
 import io.legado.app.help.book.removeLocalUriCache
@@ -158,6 +160,8 @@ class LocalBookShelfActivity : Activity() {
             } else {
                 appDb.bookDao.replace(book, book, parsed)
             }
+            BookHelp.clearCache(book)
+            ContentProcessor.clearRemoveSameTitleCache(book)
             book.persistLocalUri(uri)
             book.save()
         } catch (error: Throwable) {
@@ -189,6 +193,8 @@ class LocalBookShelfActivity : Activity() {
         book.originName = fileName
         book.type = BookType.text or BookType.local
         LocalBook.clear(book.bookUrl)
+        BookHelp.clearCache(book)
+        ContentProcessor.clearRemoveSameTitleCache(book)
         book.cacheLocalUri(uri)
         LocalBook.upBookInfo(book)
         val chapters = LocalBook.getChapterList(book)
