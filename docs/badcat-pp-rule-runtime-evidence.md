@@ -187,3 +187,9 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 - The subsequent safe-fragment stage parses the returned value as HTML. A text node or XPath string whose literal novel text resembles `<img...>` or `<script...>` could therefore be reinterpreted as an actual element instead of remaining text.
 - Non-Element results are now serialized through Jsoup TextNode before entering the fragment parser. Element results retain outerHtml so existing element-based images/anchors are unchanged. The plain-text extraction API remains separate and unchanged.
 - Regression source covers a text() node containing escaped image-looking prose and a scalar XPath string containing script-looking text. Tests are not compiled or run; this is not runtime acceptance evidence.
+## #133 XPath special node types and HTML projection boundary (2027-01-01)
+
+- Jsoup `Document` is an `Element` subtype, so a Document-backed JXNode follows the Element `outerHtml()` branch. It is then parsed as a fragment and still passes the existing safety gates. No recovered original Badcat novel-content evidence proves Document-node selection is a supported ordinary chapter-body contract; preserve this as an evidence gap rather than asserting parity.
+- Attribute, text/String, numeric and Boolean scalar values are non-Element data and now pass through Jsoup TextNode serialization before HTML fragment parsing. `extractNovelListElements` explicitly rejects non-Element results; `extractContentText` returns non-Element values as plain text and does not enter HTML projection.
+- Added regression source for an XPath attribute value containing HTML-looking text; the safe projection must not create an img element and must retain the literal text. Tests remain uncompiled and unrun.
+- The recovered original `TransEngine.transContent` call site does not establish exact helper behavior for Document/attribute/scalar nodes. No compatibility claim is made.

@@ -1,3 +1,13 @@
+# 第五类专属编号133｜XPath 特殊节点类型与 HTML 投影边界审查（2027-01-01）
+
+- 基于 main `86c399357704d02b4ff32866d87fef5d27fb6b3e`，按 #132 后续项核对 XPath 的 Element、Document 子类型、Text/String、Attribute、Number、Boolean 等结果进入正文 HTML 投影时的边界。
+- `org.jsoup.nodes.Document` 继承 `Element`，因此 Document 型 JXNode 会走 Element 的 outerHtml 分支，而不是非元素字符串转义分支；当前安全片段阶段仍会重新解析该 HTML，并拒绝 script/style、交互控件、事件属性及不安全 URL。没有足够原版 DEX 证据证明原版 novel content selector 会把 Document 节点作为正常正文结果，故不把该行为宣称为原版兼容，也不擅自改写 Document 的投影方式。
+- Attribute/Text/String/Number/Boolean 等非 Element 结果走 `TextNode(...).outerHtml()`，作为数据而不是可执行/可解析标记；#132 已覆盖 text() 与字符串标量。本轮补充 attribute 值包含 HTML 外观文本的回归源码，并断言安全投影中不产生 img 节点、可见文本仍保留字面 `<img`。
+- `extractNovelListElements` 对非 Element 结果明确拒绝；`extractContentText` 的非 Element 路径仍返回 `asString()` 纯文本，不进入 HTML 解析。Legado JS/raw-response 路径不经过此 WAP DOM 投影，不受本次变更影响。
+- 原版 Badcat novel `TransEngine.transContent` 的已恢复证据只确认调用独立 helper，尚未确认该 helper 对 Document/attribute/scalar 的精确投影策略；维持证据缺口，不推断原版兼容。
+- 同步 quick-start 基线至 #132。新增回归源码和文档审查，不修改生产算法；Kotlin/JUnit、Gradle、Android/WebView 均未运行。遵守当前 AGENTS 对 checklist 验收结果写入需专项授权的限制，本轮不改 `project-completion-checklist.md`，也不改变任何验收状态。未触发 CI、未访问服务器/外部站点、未修改原版 APK/DEX/原始数据。
+
+---
 # 第五类专属编号132｜XPath 非元素结果进入 HTML 投影前转义（2027-01-01）
 
 - 基于 main `b8abde250bc85469721272049c4f073d233cfe7a`，承接 #131。沿 WAP 当前 DOM 的 XPath → `extractContentHtml` → `extractSafeNovelContentHtml` → `CssChapterContentParser` 路径核对 XPath 返回节点类型。

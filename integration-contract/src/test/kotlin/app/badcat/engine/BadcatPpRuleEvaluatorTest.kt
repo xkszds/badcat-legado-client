@@ -264,6 +264,21 @@ class BadcatPpRuleEvaluatorTest {
         assertEquals(false, html.contains("<script"))
     }
     @Test
+    fun xpathAttributeValueHtmlProjectionEscapesMarkupLookingNovelText() {
+        val document = SourceDocument(
+            url = "https://reader.example/chapter/1",
+            body = """<div id="content"><p data-note="&lt;img src='/not-an-image.jpg'&gt;">ordinary text</p></div>""",
+        )
+        val result = BadcatPpRuleEvaluator.extractSafeNovelContentHtml(
+            document,
+            BadcatPpRule(ruleTypeValue = 1, pageRule = "//*[@id='content']/p/@data-note"),
+        )
+        val html = assertIs<EngineResult.Success<String?>>(result).value.orEmpty()
+        val projectedDom = org.jsoup.Jsoup.parseBodyFragment(html)
+        assertEquals(true, projectedDom.select("img").isEmpty())
+        assertEquals(true, projectedDom.body().text().contains("<img"))
+    }
+    @Test
     fun highRiskNovelFragmentsRemoveKnownAntiCopyNoiseAndCollapseRepeatedPreviewBlocks() {
         val paragraphs = listOf(
             "第一段正文内容足够长，包含一段完整叙述和必要的细节，不能被误认为普通重复短句。这段补充文字让重复块达到完整正文长度。",
