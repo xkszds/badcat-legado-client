@@ -1,3 +1,15 @@
+# 第五类专属编号137｜PPRule 安全 HTML 标签正则处理带引号的结束符（2027-01-01）
+
+- 基于 main `368a17ef1533aa613ee1cae5c80cd9edfd540d15`（#136），并对照固定上游 Legado `330e606c4d57e08adc056ff8ab7a4132c784da9` 的 `HtmlFormatter`：普通 formatter 的旧正则/行为属于上游兼容面，本次只增强 PPRule 安全片段专用的标签识别与剥离正则。
+- 缺陷：#135 的安全块边界正则以 `[^>]*` 寻找标签终止符，遇到 `data-note="left > right"` 等合法属性时会在引号内部的 `>` 处提前结束，剩余属性文本泄漏到正文；旧通用安全片段标签剥离正则也有相同的 quoted-`>` 问题。旧表达式的标签名后缺少严格边界，还可能把 `<sectional>` 当成 `<section>` 前缀匹配。
+- 修复：仅对 PPRule 安全片段路径采用带引号感知的标签结束匹配：属性区允许双引号/单引号包裹的任意非匹配引号内容（包括 `>`），未加引号属性仍可跨行；标签名后要求空白、`/` 或 `>` 边界。安全块匹配和安全片段的非 img/a 标签剥离共用此边界语义；img/a 保留规则不变。普通 `wrapHtmlRegex`、`notImgHtmlRegex` 与 Legado 通用 formatter 不变。
+- 新增回归源码覆盖混合大小写标签、跨行属性、单双引号中的 `>`、普通非块标签剥离及 `sectional` 前缀误匹配。
+- Web/WAP DOM 和 Legado JS/raw-response 仍分别进入各自现有净化路径；不增加网站探索/网络请求，不绕过登录/VIP，不改变 Canvas 分页或原版兼容行为。
+- 仅完成源码与回归测试修改及静态审查；Kotlin/JUnit、Gradle、Android、真实 WebView/Canvas 均 NOT RUN。未触发 CI、未修改 workflow、未访问服务器/外部小说网站、未修改原版 APK/DEX/原始数据；未改总完成清单验收状态。
+- 下一编号138：针对安全片段中的注释、script/style 已拒绝节点和异常/未闭合标签，审查 formatter 前后 DOM 安全门禁是否仍保持 fail-closed；不得放宽已存在的安全策略。
+
+---
+
 # 第五类专属编号136｜PPRule 块分隔、pre 空白语义与 Canvas 锚点偏移审查（2027-01-01）
 
 - 基于 main `44ed0f993fdbe3f64e90e83937954c04832ccca8`（#135）。沿 `HtmlFormatter.formatKeepImgAndSafeAnchors` → `formatKeepMedia` → `formatText` → `CssChapterContentParser.parseRenderedContent` → `htmlToReadableContent` 核对安全片段投影与 Canvas 文本/锚点映射。

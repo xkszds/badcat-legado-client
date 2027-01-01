@@ -71,6 +71,40 @@ class HtmlFormatterTest {
         assertTrue(formatted.contains("""<a href="/next">下一章</a>"""))
     }
 
+
+    @Test
+    fun ppruleBlockTagMatchingHandlesMixedCaseAndMultilineAttributes() {
+        val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            """<SeCtIoN
+ data-note='left > right'
+ aria-label="chapter > body">正文一</sEcTiOn><P>正文二</p>""",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertTrue(formatted.contains("正文一"))
+        assertTrue(formatted.contains("正文二"))
+        assertFalse(formatted.contains("right'"))
+        assertFalse(formatted.contains("body\">"))
+    }
+
+    @Test
+    fun ppruleSafeTagStrippingDoesNotLeakQuotedGreaterThanAttributes() {
+        val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            """<section><span data-note="left > right">正文</span></section>""",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertEquals("　　正文", formatted)
+        assertFalse(formatted.contains("right\">"))
+    }
+
+    @Test
+    fun ppruleBlockTagMatchingDoesNotConsumeTagNamePrefixes() {
+        val formatted = HtmlFormatter.formatKeepImgAndSafeAnchors(
+            """<sectional>普通文本</sectional><section>正文</section>""",
+            URL("https://reader.example/chapter/1"),
+        )
+        assertEquals("普通文本\n　　正文", formatted)
+    }
+
     @Test
     fun ppruleBlockSeparatorsKeepCanvasAnchorAndMediaOffsetsAligned() {
         val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(

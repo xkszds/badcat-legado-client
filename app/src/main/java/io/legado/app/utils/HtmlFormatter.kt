@@ -11,10 +11,10 @@ object HtmlFormatter {
     private val noPrintRegex = "(&thinsp;|&zwnj;|&zwj;|\\u2009|\\u200C|\\u200D)".toRegex()
     private val wrapHtmlRegex = "</?(?:div|p|br|hr|h\\d|article|dd|dl)[^>]*>".toRegex()
     private val safePpRuleBlockWrapHtmlRegex =
-        "</?(?:div|p|br|hr|h\\d|article|section|main|header|footer|nav|aside|figure|figcaption|blockquote|pre|address|form|fieldset|details|summary|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th)[^>]*>".toRegex(RegexOption.IGNORE_CASE)
+        "</?(?:div|p|br|hr|h\\d|article|section|main|header|footer|nav|aside|figure|figcaption|blockquote|pre|address|form|fieldset|details|summary|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|td|th)(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val commentRegex = "<!--[^>]*-->".toRegex()
     private val notImgHtmlRegex = "</?(?!img)[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
-    private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[ >])[^<>]*>".toRegex(RegexOption.IGNORE_CASE)
+    private val notImgOrAnchorHtmlRegex = "</?(?!(?:img|a)(?:[\\s/>]))[a-zA-Z]+(?=[\\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>".toRegex(RegexOption.IGNORE_CASE)
     private val otherHtmlRegex = "</?[a-zA-Z]+(?=[ >])[^<>]*>".toRegex()
     private val formatImagePattern = Pattern.compile(
         "<img[^>]*\\ssrc\\s*=\\s*['\"]([^'\"{>]*\\{(?:[^{}]|\\{[^}>]+\\})+\\})['\"][^>]*>|<img[^>]*\\sdata-(?:src|original|srcset)\\s*=\\s*['\"]([^'\">]+)['\"][^>]*>|<img[^>]*\\ssrc\\s*=\\s*\"([^\">]+)\"[^>]*>|<img[^>]*\\s(?:data-[^=>]*|src)=\\s*['\"]([^'\">]*)['\"][^>]*>",

@@ -217,3 +217,10 @@ The companion `com.hhm.verticalsearch.zip` was materialized read-only and all si
 ### #136 regression fixture correction
 
 - Review of the three #135 separator assertions found they compared the literal characters `\\n` rather than an actual line feed. #136 corrects the Kotlin string escapes so the assertions exercise real newlines; production formatter behavior is unchanged.
+
+
+### #137 safe HTML tag-regex quote-boundary audit (2027-01-01)
+
+- PPRule safe-fragment block wrapping and non-img/a tag stripping now recognize quoted attribute values before accepting a tag-closing `>`. Attribute values containing `>` no longer leak suffix fragments into visible text; tag names require a whitespace, slash, or closing-angle boundary.
+- Regression source covers mixed-case names, multiline attributes, single/double quoted greater-than characters, non-block tag stripping, and tag-name prefix collisions. Ordinary Legado formatter regexes remain unchanged.
+- Source only; Kotlin/JUnit, Gradle, Android and real WebView/Canvas remain NOT RUN.
