@@ -395,7 +395,6 @@ class LocalBookShelfActivity : Activity() {
                 temporaryArchiveRoot,
                 archiveName,
             )
-            grant.close()
             val extracted = ArchiveUtils.deCompress(
                 temporaryArchiveUri,
                 extractionRoot.absolutePath,
@@ -419,6 +418,9 @@ class LocalBookShelfActivity : Activity() {
                 persistentRoot,
                 archiveName,
             )
+            // Release the original Provider grant only after the durable recovery
+            // archive has been published successfully.
+            grant.close()
 
             var imported = 0
             val entryFailures = mutableListOf<String>()

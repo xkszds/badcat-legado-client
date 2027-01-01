@@ -291,7 +291,10 @@ class SourceChapterLocalBookContractTest {
         val stagedCopy = archive.indexOf("val temporaryArchiveUri = persistLocalFileCopy(")
         val release = archive.indexOf("grant.close()", stagedCopy)
         val extraction = archive.indexOf("ArchiveUtils.deCompress(", release)
-        assertTrue(stagedCopy >= 0 && release > stagedCopy && extraction > release)
+        val durableArchivePublish = archive.indexOf("val archiveCopyUri = persistLocalFileCopy(")
+        assertTrue(stagedCopy >= 0 && extraction > stagedCopy)
+        assertTrue(durableArchivePublish > extraction)
+        assertTrue(release > durableArchivePublish)
         assertFalse(archive.contains("grant.retain()"))
         assertTrue(archive.contains("local_book_archive_staging/$archiveKey"))
     }
