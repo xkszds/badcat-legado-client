@@ -197,13 +197,29 @@ val Book.archiveName: String
     }
 
 fun Book.getArchiveUri(): Uri? {
-    val defaultBookDir = AppConfig.defaultBookTreeUri
-    return if (isArchive && !defaultBookDir.isNullOrBlank()) {
-        val tree = FileDoc.fromUri(defaultBookDir.toUri(), true)
-        if (tree.exists()) tree.findUniqueLocalBookFile(archiveName, "压缩包") else null
-    } else {
-        null
+    if (!isArchive) return null
+    val mapped = localUriMappingPreferences.getString("archive_" + localUriMappingKey(bookUrl), null)
+        ?.toUri()
+    if (mapped != null) {
+        val result = mapped.inputStream(appCtx)
+        val stream = result.getOrNull()
+        if (stream != null) {
+            stream.use { }
+            return mapped
+        }
+        val error = result.exceptionOrNull() ?: NoStackTraceException("未获取到压缩包")
+        if (!isMissingLocalBookFile(
+                isContentUri = mapped.isContentScheme(),
+                localFileExists = mapped.path?.let(::File)?.exists() == true,
+                error = error,
+            )
+        ) throw error
+        localUriMappingPreferences.edit().remove("archive_" + localUriMappingKey(bookUrl)).apply()
     }
+    val defaultBookDir = AppConfig.defaultBookTreeUri
+    if (defaultBookDir.isNullOrBlank()) return null
+    val tree = FileDoc.fromUri(defaultBookDir.toUri(), true)
+    return if (tree.exists()) tree.findUniqueLocalBookFile(archiveName, "压缩包") else null
 }
 
 fun Book.cacheLocalUri(uri: Uri) {
@@ -217,6 +233,14 @@ fun Book.persistLocalUri(uri: Uri) {
 }
 fun Book.clearPersistedLocalUri() {
     localUriMappingPreferences.edit().remove(localUriMappingKey(bookUrl)).commit()
+}
+fun Book.persistArchiveUri(uri: Uri) {
+    check(localUriMappingPreferences.edit()
+        .putString("archive_" + localUriMappingKey(bookUrl), uri.toString())
+        .commit()) { "无法保存本地书籍压缩包位置" }
+}
+fun Book.clearPersistedArchiveUri() {
+    localUriMappingPreferences.edit().remove("archive_" + localUriMappingKey(bookUrl)).commit()
 }
 fun Book.removeLocalUriCache() {
     localUriCache.remove(bookUrl)

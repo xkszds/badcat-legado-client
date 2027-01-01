@@ -207,7 +207,12 @@ object LocalBook {
     internal fun saveBookFile(inputStream: InputStream, fileName: String): Uri {
         inputStream.use { source ->
             val rootValue = AppConfig.defaultBookTreeUri
-                ?: throw NoStackTraceException("未设置书籍保存位置")
+            if (rootValue.isNullOrBlank()) {
+                val privateRoot = File(appCtx.filesDir, "local_books").apply { mkdirs() }
+                val target = prepareLocalBookOutputFile(privateRoot, fileName)
+                FileOutputStream(target).use { output -> source.copyTo(output) }
+                return Uri.fromFile(target)
+            }
             val rootUri = rootValue.toUri()
             if (rootUri.isContentScheme()) {
                 val tree = DocumentFile.fromTreeUri(appCtx, rootUri)
