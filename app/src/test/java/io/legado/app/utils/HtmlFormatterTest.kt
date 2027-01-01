@@ -37,8 +37,8 @@ class HtmlFormatterTest {
             """<ul><li>第一项</li><li>第二项</li><li>第三项</li></ul>""",
             URL("https://reader.example/chapter/1"),
         )
-        assertTrue(formatted.contains("第一项\\n　　第二项"))
-        assertTrue(formatted.contains("第二项\\n　　第三项"))
+        assertTrue(formatted.contains("第一项\n　　第二项"))
+        assertTrue(formatted.contains("第二项\n　　第三项"))
     }
 
     @Test
@@ -47,16 +47,16 @@ class HtmlFormatterTest {
             """<table><tr><td>左单元格</td><td>右单元格</td></tr></table><blockquote>引用段落</blockquote><section>章节附注</section>""",
             URL("https://reader.example/chapter/1"),
         )
-        assertTrue(formatted.contains("左单元格\\n　　右单元格"))
-        assertTrue(formatted.contains("右单元格\\n　　引用段落"))
-        assertTrue(formatted.contains("引用段落\\n　　章节附注"))
+        assertTrue(formatted.contains("左单元格\n　　右单元格"))
+        assertTrue(formatted.contains("右单元格\n　　引用段落"))
+        assertTrue(formatted.contains("引用段落\n　　章节附注"))
     }
 
     @Test
     fun ordinaryFormatterRetainsItsLegacyListTagStrippingBehavior() {
         val formatted = HtmlFormatter.format("<ul><li>第一项</li><li>第二项</li></ul>")
         assertTrue(formatted.contains("第一项第二项"))
-        assertFalse(formatted.contains("第一项\\n"))
+        assertFalse(formatted.contains("第一项\n"))
     }
 
     @Test
@@ -90,7 +90,7 @@ class HtmlFormatterTest {
 
         // <pre> remains a block, but the existing novel text projection intentionally
         // normalizes indentation and drops whitespace-only lines.
-        assertEquals("甲😀下一章\\ncode\\nindented\\nend\\n乙", chapter.text)
+        assertEquals("甲😀下一章\ncode\nindented\nend\n乙", chapter.text)
         assertEquals(3, chapter.linkAnchors.single().startOffsetUtf16)
         assertEquals(6, chapter.linkAnchors.single().endOffsetUtf16)
         assertEquals(6, chapter.imageAnchors.single().textOffsetUtf16)
@@ -108,7 +108,7 @@ class HtmlFormatterTest {
     @Test
     fun ppruleProjectionCollapsesConsecutiveBreaksAndWhitespaceOnlyParagraphs() {
         val projected = HtmlFormatter.formatKeepImgAndSafeAnchors(
-            "<p>甲<br><br> \\n \\t </p><p>乙</p>",
+            "<p>甲<br><br> \n \t </p><p>乙</p>",
             URL("https://reader.example/chapter/1"),
         )
         val result = CssChapterContentParser().parseRenderedContent(
@@ -117,6 +117,6 @@ class HtmlFormatterTest {
             "第一章",
         )
         assertTrue(result is EngineResult.Success)
-        assertEquals("甲\\n乙", (result as EngineResult.Success).value.text)
+        assertEquals("甲\n乙", (result as EngineResult.Success).value.text)
     }
 }
