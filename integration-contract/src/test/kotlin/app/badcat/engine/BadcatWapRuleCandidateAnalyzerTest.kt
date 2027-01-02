@@ -265,7 +265,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
             "/636313/18877.html",
         )
 
-        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
         val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(

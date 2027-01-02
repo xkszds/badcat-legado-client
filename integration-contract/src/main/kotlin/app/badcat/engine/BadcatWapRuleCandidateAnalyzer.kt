@@ -53,15 +53,10 @@ object BadcatWapRuleCandidateAnalyzer {
         val hasChapterQuery = Regex(
             """(?:^|[&;])(?:chapterid|chapter_id|chapter|episodeid|episode_id|ep|cid)=([^&;]+)""",
         ).containsMatchIn(query)
-        // Some Chinese mobile novel sites use /{numericBookId}/{numericChapterId}.html.
-        // The opened DOM must still pass the separate heading, same-book navigation and body checks.
-        val numericBookChapterRoute = segments.size == 2 &&
-            segments[0].matches(Regex("""\d{4,12}""")) &&
-            segments[1].matches(Regex("""\d{1,12}\.html"""))
-        return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery || numericBookChapterRoute
+        return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery
     }
 
-    /** Recognize only the two observed non-standard standalone chapter layouts from the opened DOM. */
+    /** Recognize observed non-standard standalone chapter layouts only after inspecting the opened DOM. */
     fun isStandaloneChapterDocument(document: SourceDocument, coroutineContext: CoroutineContext? = null): Boolean {
         coroutineContext?.ensureActive()
         if (document.body.length > MAX_DOCUMENT_CHARS) return false
