@@ -206,8 +206,8 @@ class LegadoPageHighlightRendererTest {
     }
 
     @Test
-    fun htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi26Plus() {
-        if (Build.VERSION.SDK_INT < 26) return
+    fun htmlWordSpacingExpandsExplicitHighlightFillBoundsOnApi29Plus() {
+        if (Build.VERSION.SDK_INT < 29) return
 
         fun rightmostFillPixel(wordSpacingPx: Float): Int {
             val bitmap = Bitmap.createBitmap(140, 80, Bitmap.Config.ARGB_8888)

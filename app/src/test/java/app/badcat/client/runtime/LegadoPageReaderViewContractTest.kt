@@ -120,17 +120,17 @@ class LegadoPageReaderViewContractTest {
         assertTrue(source.contains("paint.wordSpacing = column.wordSpacingPx"))
         val paintMetrics = File("src/main/java/app/badcat/client/runtime/LegadoPageTextPaintMetrics.kt").readText()
         val highlightSpacing = File("src/main/java/app/badcat/client/runtime/LegadoPageHighlightSpacing.kt").readText()
-        assertTrue(paintMetrics.contains("Build.VERSION.SDK_INT >= 26 && wordSpacingPx != null"))
-        assertTrue(paintMetrics.contains("wordSpacingPx = if (Build.VERSION.SDK_INT >= 26)"))
-        assertTrue(highlightSpacing.contains("Build.VERSION.SDK_INT >= 26) paint.wordSpacing = column.wordSpacingPx"))
-        assertTrue(highlightRenderer.contains("Build.VERSION.SDK_INT >= 26) basePaint.wordSpacing = column.wordSpacingPx"))
+        assertTrue(paintMetrics.contains("Build.VERSION.SDK_INT >= 29 && wordSpacingPx != null"))
+        assertTrue(paintMetrics.contains("wordSpacingPx = if (Build.VERSION.SDK_INT >= 29)"))
+        assertTrue(highlightSpacing.contains("Build.VERSION.SDK_INT >= 29) paint.wordSpacing = column.wordSpacingPx"))
+        assertTrue(highlightRenderer.contains("Build.VERSION.SDK_INT >= 29) basePaint.wordSpacing = column.wordSpacingPx"))
         assertTrue(source.contains("android.os.Build.VERSION.SDK_INT >= 26"))
         val wordSpacingSources = listOf(paintMetrics, htmlProducer, highlightSpacing, highlightRenderer, source,
             File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHtmlLayoutProducerTest.kt").readText(),
             File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHighlightSpacingTest.kt").readText(),
             File("src/androidTest/java/app/badcat/client/runtime/LegadoPageHighlightRendererTest.kt").readText()).joinToString("\n")
-        assertFalse(Regex("SDK_INT\\s*[<>]=?\\s*29[^\\n]*wordSpacing|wordSpacing[^\\n]*[<>]=?\\s*29").containsMatchIn(wordSpacingSources))
-        assertTrue(htmlProducer.contains("Build.VERSION.SDK_INT < 26 || measured.wordSpacing == drawn.wordSpacing"))
+        assertTrue(Regex("SDK_INT\\s*>=\\s*29[^\\n]*wordSpacing|wordSpacing[^\\n]*SDK_INT\\s*>=\\s*29").containsMatchIn(wordSpacingSources))
+        assertTrue(htmlProducer.contains("Build.VERSION.SDK_INT < 29 || measured.wordSpacing == drawn.wordSpacing"))
         assertTrue(highlightRenderer.contains("private fun sameBaseTextMetrics"))
         assertTrue(highlightRenderer.contains("sameDecorationMetrics(first, candidate)"))
         val htmlColumn = File("src/main/java/app/badcat/client/runtime/LegadoPageTextChapter.kt").readText()

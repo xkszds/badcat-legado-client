@@ -612,7 +612,7 @@ internal object LegadoPageHtmlLayoutProducer {
                     fontFeatureSettings = metricPaint.fontFeatureSettings,
                     fontVariationSettings = metricPaint.fontVariationSettings,
                     textLocales = metricPaint.textLocales,
-                    wordSpacingPx = if (Build.VERSION.SDK_INT >= 26) metricPaint.wordSpacing else 0f,
+                    wordSpacingPx = if (Build.VERSION.SDK_INT >= 29) metricPaint.wordSpacing else 0f,
                     linkSpanStartUtf16 = linkSpanStart?.let { chapterStartUtf16 + it },
                     linkSpanEndUtf16 = linkSpanEnd?.let { chapterStartUtf16 + it },
                 )
@@ -1234,7 +1234,7 @@ internal object LegadoPageHtmlLayoutProducer {
             measured.fontFeatureSettings == drawn.fontFeatureSettings &&
             measured.fontVariationSettings == drawn.fontVariationSettings &&
             measured.textLocales == drawn.textLocales &&
-            (Build.VERSION.SDK_INT < 26 || measured.wordSpacing == drawn.wordSpacing)
+            (Build.VERSION.SDK_INT < 29 || measured.wordSpacing == drawn.wordSpacing)
 
     private fun paragraphDecorationsFor(
         spanned: Spanned,

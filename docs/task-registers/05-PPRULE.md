@@ -1,3 +1,12 @@
+# 第五类专属编号 154｜API28 TextPaint wordSpacing 跨链兼容修复（2027-01-02）
+
+- WebView E2E #22 / 第一层 #674 基于 SHA `7ca2f545830c6492efe94739ab9723eae7478d90` 暴露 reader 契约测试仍要求 API26 wordSpacing 门槛；全局复核发现 HTML 测量、Canvas/highlight 绘制、CSS span 和高亮 paint 状态比较也残留 API26 判断。API28 的 `TextPaint.wordSpacing` 方法不存在，故这些调用会导致运行时方法解析崩溃。
+- 将所有生产 `TextPaint.wordSpacing` 读写/比较门槛统一为 API29；API28 保持默认字距且不调用缺失方法，API29+ 继续原生 CSS word-spacing。保留 CSS 声明解析与列模型数据，不提高 minSdk，不改 API28/API35 emulator 矩阵。
+- 更新 JVM 源码契约，要求 API29 guard；将直接访问 wordSpacing 的 instrumentation 专项用例限制在 API29+，并保持 API28 完整 reader/WebView instrumentation 运行，不跳过 API28 整体测试。
+- 本次代码/测试与文档同一原子提交；待新 SHA 第一层和 WebView E2E 按精确 SHA 验证。未访问停用服务器/外部小说网站，未修改 workflow、第二层验收、原版 APK/DEX/原始数据。
+
+---
+
 ## 2027-01-02｜第五类 #151：API 28/35 WebView E2E 启用 KVM 硬件加速
 
 - 追查 E2E #19 原始日志，确认 /dev/kvm 存在但 runner 用户没有读写权限（ProbeKVM 明确报错，kvm 组没有 runner 成员）；emulator action 因此自动关闭 Linux 硬件加速并以 -accel off 启动。workflow 又显式设置 ANDROID_I_WANT_MY_TCG=yes，允许 TCG 软件 CPU 模拟。API28 冷启动耗时 327143ms，后续 ddmlib 出现 ShellCommandUnresponsiveException，最终 adb install-multiple 超过 UTP 360 秒；这是 CI 模拟器运行方式配置错误，不是 APK/PPRule 断言失败。

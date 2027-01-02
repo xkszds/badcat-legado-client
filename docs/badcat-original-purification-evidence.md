@@ -1,3 +1,7 @@
+## 2027-01-02｜API28 TextPaint wordSpacing 兼容边界
+
+API 28 平台的 `TextPaint` 不提供 `getWordSpacing()` / `setWordSpacing()`；API 29 才提供该原生属性。阅读器所有生产调用点统一以 `SDK_INT >= 29` 作为读写/比较门槛。API 28 保留阅读器支持并使用系统默认字距；API 29+ 继续原生 CSS `word-spacing`。这不是提高应用最低 API，也不改变 API28/API35 测试矩阵。API29 专项测试仅在 API29+执行，API28完整 reader instrumentation仍应执行。此记录描述兼容策略与源码修复，不代表CI或真实设备验收已通过。
+
 # Badcat 1.5.0.5 original purification: DEX evidence and integration boundary
 
 ## Reference inputs

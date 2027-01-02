@@ -1,3 +1,9 @@
+## 2027-01-02｜第二类 #824 API28 TextPaint wordSpacing 兼容修复（实现记录，非验收结论）
+
+- API28 不存在 `TextPaint.wordSpacing` getter/setter；先前 API26 guard 会在 API28 引发 `NoSuchMethodError`。已将生产测量、绘制、高亮、CSS span 和 paint-state 比较统一改为 API29 门槛，API28 使用默认字距，API29+ 保留原生 CSS 字距。
+- 更新源码契约与 API29-only 属性专项 instrumentation；API28 完整 reader/WebView instrumentation 不跳过。`minSdk` 与 API28/API35 验证矩阵不变。
+- 新 SHA 的第一层与 WebView E2E 尚待实际结果；本记录不是测试通过结论。
+
 ## 2027-01-02｜第五类 #150 Canvas 命名锚点偏移与归档契约校准（实现记录，非验收结论）
 
 - 第一层 #671 在 1883 项 App JVM 测试中有 2 项失败：Canvas 命名锚点相对块分隔正文偏移 1 UTF-16 unit；本地归档源码契约断言使用了旧变量名 `archiveCopyUri`，生产代码实际传递 `temporaryArchiveUri`。

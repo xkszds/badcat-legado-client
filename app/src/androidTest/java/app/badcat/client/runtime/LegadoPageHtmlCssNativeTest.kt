@@ -533,7 +533,7 @@ class LegadoPageHtmlCssNativeTest {
 
     @Test
     fun cssWordSpacingIsAppliedToNativeTextPaintAfterFontSizeAndPreservesSourceOffsets() {
-        if (android.os.Build.VERSION.SDK_INT < 26) return
+        if (android.os.Build.VERSION.SDK_INT < 29) return
         val html = """
             <span style='font-size:20px;word-spacing:2px'>Wide words</span>
             <span style='font-size:20px;word-spacing:0.1em'>Em words</span>

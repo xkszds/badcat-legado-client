@@ -2399,7 +2399,7 @@ internal object LegadoPageHtmlSpannedParser {
         private val pixels: Float?, private val em: Float?,
     ) : MetricAffectingSpan() {
         private fun apply(paint: TextPaint) {
-            if (Build.VERSION.SDK_INT >= 26) paint.wordSpacing = em?.times(paint.textSize) ?: pixels ?: 0f
+            if (Build.VERSION.SDK_INT >= 29) paint.wordSpacing = em?.times(paint.textSize) ?: pixels ?: 0f
         }
         override fun updateMeasureState(textPaint: TextPaint) = apply(textPaint)
         override fun updateDrawState(textPaint: TextPaint) = apply(textPaint)
