@@ -1,9 +1,9 @@
-## 2027-01-02｜第二类 #825 最低支持 Android API 提升至29
+## 2027-01-02｜第二类 #825 撤回最低 API 提升，恢复 API28
 
-- 按用户明确要求，`minSdk` 从28提升至29；API28及以下不再属于受支持安装范围，`compileSdk=36`、`targetSdk=36`不变。
-- 第五类 WebView E2E 与第二类 reader instrumentation 矩阵同步为 API29/API35；API29验证最低支持版本，API35验证较新系统。
-- 第二类 stage2 workflow 仍手动触发，本提交没有启动第二层八类验收。
-- 第一层与第五类 E2E 新 SHA 结果待实际 Actions 验证。
+- 用户撤回将最低支持版本提升至 API29 的决定；minSdk 恢复为 28，compileSdk=36、targetSdk=36 不变。
+- 第五类 WebView E2E 与第二类 reader instrumentation 矩阵恢复为 API28/API35；API28作为最低支持系统，API35作为较新系统回归。
+- #824/#153 的 TextPaint.wordSpacing 兼容修复保留：API28不访问该属性，API29+才使用原生 getter/setter；API29专项测试仍只在API29+运行，API28完整reader/WebView测试不跳过。
+- 本条记录的是用户撤回后的当前策略，不代表新 SHA 的 CI 已通过；第二层八类验收未启动。
 
 ## 2027-01-02｜第二类 #824 API28 TextPaint wordSpacing 兼容修复（实现记录，非验收结论）
 

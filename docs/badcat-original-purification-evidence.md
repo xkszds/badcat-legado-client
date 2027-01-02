@@ -1,6 +1,6 @@
-## 2027-01-02｜最低支持 Android API 提升至 29
+## 2027-01-02｜恢复最低支持 Android API 28
 
-按用户明确要求，将 `app/build.gradle.kts` 的 `minSdk` 从 28 调整为 29；`compileSdk` 和 `targetSdk` 仍为 36。API28及更低版本不再属于受支持安装范围。第五类 WebView E2E 与第二类 reader instrumentation 设备矩阵同步为 API29/API35；API29覆盖最低支持系统，API35覆盖较新系统。API28 wordSpacing 防御分支保留，但不再构成 API28 产品支持承诺。新 SHA 的第一层与 WebView E2E 尚待实际结果，不能提前记为通过。
+用户撤回最低 API 提升至29的决定。app/build.gradle.kts 的 minSdk 恢复为28，compileSdk / targetSdk 仍为36；第五类 WebView E2E 与第二类 reader instrumentation 矩阵恢复为 API28/API35。TextPaint.wordSpacing 仍只在 API29+ 读写，API28使用默认字距，不调用不存在的方法。新 SHA 的第一层与 WebView E2E 结果待实际核验，不提前记为通过。
 
 ## 2027-01-02｜API28 TextPaint wordSpacing 兼容边界
 

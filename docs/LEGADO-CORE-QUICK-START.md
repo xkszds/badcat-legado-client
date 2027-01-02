@@ -1,5 +1,5 @@
-- 第二类 #825 将应用最低支持版本提升至 Android API 29（Android 10）：`app/build.gradle.kts` 的 `minSdk` 设为 29。API 28 及以下不再属于受支持安装范围；第五类 WebView E2E 与第二类 reader instrumentation 的设备矩阵同步改为 API 29 + API 35。`compileSdk` / `targetSdk` 保持 36。
-- 第二类 #824 / 第五类 #153 修复 `TextPaint.wordSpacing` API 可用性：原生属性从 API29 起提供；当前最低 API 已提升至29，因此受支持设备均可使用该属性。
+- 第二类 #825：用户撤回最低 API 提升决定，minSdk 恢复为 28；第五类 WebView E2E 与第二类 reader instrumentation 设备矩阵恢复为 API 28 + API 35。compileSdk / targetSdk 保持 36。
+- 第二类 #824 / 第五类 #153 修复 `TextPaint.wordSpacing` API 可用性：原生属性从 API29 起提供；API29+ 才可访问该属性；API28 使用默认字距且不得调用 getter/setter。
 - 第五类 #152 修复第一层 #672 暴露的本地归档源码契约过期断言：生产代码通过 `commitLocalBookImport` 的 `persistArchiveUri` 注入回调并在事务内调用，测试原先要求旧的直接调用 `book.persistArchiveUri(archiveCopyUri)`，因此误报失败。回归现改为同时检查默认持久化回调与事务内调用点；保留归档 staging、原子发布及事务边界断言。新 SHA 第一层待 Actions 验证，不代表测试已通过。
 - 第五类 #151 修复 API28/35 WebView E2E 的模拟器加速配置：#19 原始日志证明 /dev/kvm 存在但 runner 无读写权限，且 workflow 显式启用 TCG（ANDROID_I_WANT_MY_TCG=yes），导致 -accel off、API28 冷启动 327143ms、ADB ShellCommandUnresponsive 并最终安装超时。workflow 现先配置 KVM udev 权限，两个 API 均强制硬件加速并执行 -accel-check，移除 TCG 退路；新 SHA 的真实 instrumentation 结果仍待 Actions 验证。
 - 第五类 #150 修复 #671 的两项剩余 JVM 失败：独占一行的 Canvas 命名锚点现在延迟到下一段文本/图片并在块分隔换行后记录，保持 UTF-16 offset 与正文对齐；本地归档契约断言按生产代码实际传入的 temporaryArchiveUri 校准。#671 共1883项测试、2项失败（上述锚点偏移与过期归档变量名断言）；integration-contract 测试成功。WebView E2E #19 instrumentation 编译成功，但 API28 在安装 app APK 时 adb install-multiple 超过 360 秒超时，未进入 instrumentation，API35 因前置失败跳过；这是设备安装基础设施失败，不是 WebView 测试通过或产品断言失败。新 SHA 待第一层和 E2E 自动复测。

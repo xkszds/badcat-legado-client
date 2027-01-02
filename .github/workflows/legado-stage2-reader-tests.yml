@@ -1,4 +1,4 @@
-name: Second-category native reader acceptance (API 29 + API 35)
+name: Second-category native reader acceptance (API 28 + API 35)
 
 # Manual-only second-category acceptance. Never auto-run alongside first-layer pushes.
 on:
@@ -37,7 +37,7 @@ jobs:
           export PATH="$(dirname "$sdkmanager_path"):$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager --sdk_root="$ANDROID_HOME" --install \
-            "platforms;android-29" "platforms;android-35" "platforms;android-36" \
+            "platforms;android-28" "platforms;android-35" "platforms;android-36" \
             "build-tools;36.0.0"
 
       - name: Set up Gradle
@@ -62,12 +62,12 @@ jobs:
       - name: Compile Android instrumentation sources
         run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
 
-      - name: Run reader instrumentation on API 29
+      - name: Run reader instrumentation on API 28
         uses: reactivecircus/android-emulator-runner@v2
         env:
           READER_TEST_CLASSES: "app.badcat.client.runtime.LegadoPageChapterBodyLayoutProducerTest,app.badcat.client.runtime.LegadoPageChapterTitleLayoutProducerTest,app.badcat.client.runtime.LegadoPageHighlightRendererTest,app.badcat.client.runtime.LegadoPageHighlightSpacingTest,app.badcat.client.runtime.LegadoPageHtmlCssNativeTest,app.badcat.client.runtime.LegadoPageHtmlLayoutProducerTest,app.badcat.client.runtime.LegadoPageHtmlSpannedParserTest,app.badcat.client.runtime.LegadoPageImageGeometryTest,app.badcat.client.runtime.LegadoPageParagraphLayoutProducerTest,app.badcat.client.runtime.LegadoPageReviewIconBitmapCacheTest,app.badcat.client.runtime.LegadoPageTitleTextLayoutProducerTest,app.badcat.client.SharedGlideUrlLoaderIntegrationTest,app.badcat.client.SourceCoverGlideIntegrationTest,app.badcat.client.LegadoDataUrlLoaderIntegrationTest,io.legado.app.help.GlideImageGetterIntegrationTest,io.legado.app.ui.book.read.page.provider.ParagraphTextMetricsTest,io.legado.app.utils.ReaderConfigUtilityContractTest,io.legado.app.help.config.ReadBookConfigDefaultsAndroidTest,io.legado.app.help.config.AppConfigBookSettingsTest,io.legado.app.help.book.ResourceThemeGenerationContractTest,io.legado.app.data.entities.BookmarkModelContractTest,io.legado.app.help.glide.AsyncRecycleBitmapPoolIntegrationTest,io.legado.app.help.book.BookHelpInstrumentedTest,io.legado.app.help.book.EpubRuntimeInstrumentedTest"
         with:
-          api-level: 29
+          api-level: 28
           emulator-boot-timeout: 900
           target: google_apis
           arch: x86_64
