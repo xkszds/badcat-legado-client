@@ -208,7 +208,7 @@ class BadcatWapWebViewEndToEndTest {
                 snapshot!!.chapters.firstOrNull { it.title.contains(title, ignoreCase = true) }
                     ?: throw AssertionError("17K live TOC did not expose the expected consecutive chapter: $title")
             }
-            assertEquals("17K TOC must resolve five distinct chapter URLs", 5, chapters.map { it.url }.distinct().size)
+            assertTrue("17K TOC must resolve five distinct chapter URLs", chapters.map { it.url }.distinct().size == 5)
             assertTrue("17K TOC chapter order must be strictly increasing", chapters.zipWithNext().all { (a, b) -> a.index < b.index })
             verifyLiveNovelSite(
                 siteName = "17K",

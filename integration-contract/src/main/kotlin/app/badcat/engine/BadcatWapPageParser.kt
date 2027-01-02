@@ -241,13 +241,17 @@ object BadcatWapPageParser {
             segments[1].matches(Regex("""\d{1,12}""")) &&
             segments[2].matches(Regex("""\d{1,12}\.html"""))
         ) {
-            val titleSource = listOf(
-                parsed.selectFirst("h1")?.text().orEmpty(),
-                parsed.title().orEmpty(),
-            ).firstOrNull { Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""").containsMatchIn(it) }
-            titleSource?.let {
-                Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章(?:[\s　][^,，|_]{1,80})?""")
-                    .find(it)?.value?.trim()
+            val chapterMarker = Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""")
+            val visibleHeading = parsed.selectFirst("h1")?.text().orEmpty()
+            val titleSource = listOf(visibleHeading, parsed.title().orEmpty())
+                .firstOrNull { chapterMarker.containsMatchIn(it) }
+            titleSource?.let { source ->
+                val marker = chapterMarker.find(source) ?: return@let null
+                if (chapterMarker.containsMatchIn(visibleHeading)) {
+                    source.substring(marker.range.first).trim()
+                } else {
+                    marker.value
+                }
             }
         } else null
         val candidates = listOfNotNull(
