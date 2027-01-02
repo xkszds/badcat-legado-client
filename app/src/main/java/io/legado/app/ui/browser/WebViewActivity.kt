@@ -719,7 +719,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 } == true
                 val knownDetailUrl = BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)
                 val explicitChapterUrl = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)
-                if (knownDetailUrl != null || explicitChapterUrl || selectedContextMatchesUrl) {
+                if (isBadcatWapSearch || knownDetailUrl != null || explicitChapterUrl || selectedContextMatchesUrl) {
                     val observerScript = badcatWapDynamicObserverScript.replace(
                         "__BADCAT_ALLOW_AUTO_SCROLL__",
                         "false",
