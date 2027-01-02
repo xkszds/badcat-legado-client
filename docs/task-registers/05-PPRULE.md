@@ -1,3 +1,10 @@
+# 第五类专属编号 171｜修复 WebView 诊断 matcher 内部类作用域编译失败（2027-01-02）
+
+- 最新 SHA `2085255d7317d2ab48c6829f0ef9c24256648d8f` 的第一层 run `53229504848` 与第五类 WebView E2E run `53229504843` 均在 `:app:compileDebugKotlin` 失败，准确错误为 `WebViewActivity.kt:483:17 Unresolved reference 'isLive17kDiagnosticSession'`。integration-contract 测试、固定 Rhino artifact 与 extension source 校验均已通过；App JVM 测试未执行，AndroidTest instrumentation 编译未完成，API28/API35 两步均 skipped。
+- 根因：`isLive17kDiagnosticSession` 被声明为 `CustomWebViewClient` 内部类的 private 成员；`onProgressChanged` 位于兄弟内部类 `CustomWebChromeClient`，不能访问该成员。不是 Android API 28 兼容问题，也不是 PPRule 运行时解析失败。
+- 修复：将 matcher 移至外层 `WebViewActivity`，让两个内部客户端共享；增加源码契约回归，验证 matcher 位于两个客户端声明之前且只声明一次。
+- 保留所有既有测试和页面捕获条件；不改 workflow、不删测试、不降低断言。修复提交按精确 SHA 自动触发第一层与第五类 workflow，必须分别检查 Kotlin 编译、完整 JVM 测试、AndroidTest 编译及 API28/API35 运行。未访问停用服务器或私有 API，未修改原版 APK/DEX/原始数据；未启动第二层八类验收。
+
 # 第五类专属编号 168｜17K 真实 WebView 页面停留在 loading 的失败定位（2027-01-02）
 
 - 基于 main `f8dd34d8517b08d5f822d51bda884dfbf16b2980`，跟踪诊断提交后的第五类真实 Android WebView E2E #29（run `53228341401`，job `164835213831`）。SDK、KVM、Gradle、主 APK 与 AndroidTest instrumentation 编译均成功；API28 执行 3 项测试，前 2 项通过，真实 17K 站点测试失败；API35 因 API28 前置失败被跳过。

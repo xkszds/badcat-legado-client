@@ -250,4 +250,19 @@ class BadcatWapProductionChainContractTest {
         assertTrue(model.contains("invalidateVerifiedContentRule(context, pageUrl)"))
     }
 
+
+    @Test
+    fun live17kDiagnosticSessionMatcherIsOwnedByActivityAndSharedByBothClients() {
+        val browser = projectFile("src/main/java/io/legado/app/ui/browser/WebViewActivity.kt").readText()
+        val matcher = browser.indexOf("private fun isLive17kDiagnosticSession(url: String?)")
+        val chromeClient = browser.indexOf("inner class CustomWebChromeClient")
+        val webViewClient = browser.indexOf("inner class CustomWebViewClient")
+        assertTrue(matcher >= 0)
+        assertTrue(matcher < chromeClient)
+        assertTrue(matcher < webViewClient)
+        assertEquals(1, Regex("private fun isLive17kDiagnosticSession\\(url: String\\?\\)").findAll(browser).count())
+        assertTrue(browser.substring(chromeClient).contains("isLive17kDiagnosticSession(view?.url)"))
+        assertTrue(browser.substring(webViewClient).contains("isLive17kDiagnosticSession(url)"))
+    }
+
 }

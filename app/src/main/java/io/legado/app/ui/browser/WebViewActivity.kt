@@ -431,6 +431,13 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
     }
 
+        private fun isLive17kDiagnosticSession(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+            return host in setOf("www.17k.com", "h5.17k.com") &&
+                intent.getStringExtra("title") == "第五类真实小说网站 WebView 验证"
+        }
+
     private fun hideCustomView() {
         if (!isWebFullscreen) return
         isWebFullscreen = false
@@ -648,13 +655,6 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     }
                 }
             }
-        }
-
-        private fun isLive17kDiagnosticSession(url: String?): Boolean {
-            if (url.isNullOrBlank()) return false
-            val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
-            return host in setOf("www.17k.com", "h5.17k.com") &&
-                intent.getStringExtra("title") == "第五类真实小说网站 WebView 验证"
         }
 
         private fun captureBadcatWapPage(view: WebView, url: String) {

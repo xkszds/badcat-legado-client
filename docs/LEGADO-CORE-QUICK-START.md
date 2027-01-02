@@ -253,3 +253,9 @@
 - 追加修正回归夹具：跨书籍 image mutex 测试让两个不同路径的 owner 同时持锁；AnalyzeUrl 测试安装独立的 SharedJsScope runtime fixture；Rhino ajaxAll 计数改为线程安全集合；reader/local-book/PPRule 源码契约按当前生产实现验证，不以过期字符串格式误报缺陷。此批测试修订仍需新 SHA CI 实测。
 
 - #667 的 PPRule projection 根因已追到 parser 分支选择：安全 formatter 已剥除所有标签后，parseRenderedContent 进入 plain-text fallback，原 fallback 未按 Unicode 空白规范化。现已增加 plainTextToReadableContent，按 isWhitespace + Character.isSpaceChar 规范化全角缩进/空白行；pre 仍作为块边界，需新 SHA 第一层确认锚点偏移回归。
+
+## 2027-01-02｜第五类 WebView 诊断回调作用域编译修复
+
+- 最新 SHA `2085255d7317d2ab48c6829f0ef9c24256648d8f` 的第一层 #?? 与第五类 WebView E2E #?? 均在 `:app:compileDebugKotlin` 失败：`WebViewActivity.kt:483` 的 `CustomWebChromeClient.onProgressChanged` 无法解析 `isLive17kDiagnosticSession`。
+- 根因是诊断 matcher 被声明在兄弟内部类 `CustomWebViewClient` 中；`CustomWebChromeClient` 无法访问该私有成员。将 matcher 上移到外层 `WebViewActivity`，供两个内部客户端共同调用，并新增生产链源码契约锁定作用域。
+- 本次只修复 Kotlin 可见性/作用域，不改变页面捕获门槛、PPRule 解析、网络行为或验收断言。修复后的新 SHA 必须重新通过 CI 编译；API28/API35 真实站点测试仍不能提前视为通过。
