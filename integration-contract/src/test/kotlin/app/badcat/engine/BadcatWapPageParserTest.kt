@@ -129,6 +129,45 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun expandsPartialConfiguredTocAcrossDistinctVolumeContainersWithoutPersistingDiscoveredRule() {
+        val document = SourceDocument(
+            "https://book.example/detail",
+            """
+            <h1 class="book-title">Page Novel</h1>
+            <span class="author">Page Author</span>
+            <div id="catalog">
+              <div id="volume-one">
+                <a class="chapter" href="/c/1">第一章 起点</a>
+                <a class="chapter" href="/c/2">第二章 相遇</a>
+              </div>
+              <div id="volume-two">
+                <a class="chapter" href="/c/3">第三章 转折</a>
+                <a class="chapter" href="/c/4">第四章 决定</a>
+                <a class="chapter" href="/c/5">第五章 归来</a>
+              </div>
+            </div>
+            """.trimIndent(),
+        )
+        val partialConfig = config().copy(
+            listRule = BadcatPpRule(1, "//div[@id='volume-one']/a"),
+        )
+        val parsed = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(
+            BadcatWapPageParser.parsePage(document, partialConfig, "Bridge Novel"),
+        )
+        assertEquals(
+            listOf(
+                "https://book.example/c/1",
+                "https://book.example/c/2",
+                "https://book.example/c/3",
+                "https://book.example/c/4",
+                "https://book.example/c/5",
+            ),
+            parsed.value.chapters.map { it.url },
+        )
+        assertEquals(listOf(0, 1, 2, 3, 4), parsed.value.chapters.map { it.index })
+    }
+
+    @Test
     fun cancellationAfterLastSelectedChapterIsCheckedBeforeTocSuccess() {
         val job = Job()
         val context = CancellingJob(job, 4)

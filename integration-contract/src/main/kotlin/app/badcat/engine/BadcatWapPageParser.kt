@@ -288,6 +288,53 @@ object BadcatWapPageParser {
         } ?: "网页章节"
     }
 
+    /**
+     * Prefer the configured Badcat TOC rule, but recover a conservative full-book
+     * list when that rule only selects one volume/section. Discovered candidates
+     * are used for this page only; they are not persisted until the normal
+     * multi-page rule verification path approves them.
+     */
+    fun parseNovelTocWithConservativeExpansion(
+        document: SourceDocument,
+        config: BadcatPpConfigItem,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<BadcatWapChapterLink>> {
+        coroutineContext?.ensureActive()
+        val configured = parseNovelToc(document, config, coroutineContext)
+        if (config.dataTypeValue != 0) return configured
+        val configuredChapters = (configured as? EngineResult.Success)?.value.orEmpty()
+        val candidates = when (val discovered = BadcatWapRuleCandidateAnalyzer.discoverTocCandidates(
+            document, limit = 10, coroutineContext = coroutineContext,
+        )) {
+            is EngineResult.Failure -> return if (configuredChapters.isNotEmpty()) configured else discovered
+            is EngineResult.Success -> discovered.value
+        }
+        var best = configuredChapters
+        for (candidate in candidates) {
+            coroutineContext?.ensureActive()
+            val parsed = parseNovelToc(document, config.copy(listRule = candidate.rule), coroutineContext)
+            val chapters = (parsed as? EngineResult.Success)?.value ?: continue
+            if (chapters.size <= best.size || chapters.size < 3) continue
+            if (!chapters.all { isLikelyNovelChapterTitle(it.title) }) continue
+            best = chapters
+        }
+        coroutineContext?.ensureActive()
+        return if (best.isNotEmpty()) EngineResult.Success(
+            best.mapIndexed { index, chapter -> chapter.copy(index = index) },
+        ) else configured
+    }
+
+    private fun isLikelyNovelChapterTitle(value: String): Boolean {
+        val title = value.trim()
+        if (title.length !in 2..120) return false
+        return Regex(
+            """^(?:第[0-9零〇一二两三四五六七八九十百千万]+[章节回卷]|序章|前言|楔子|终章|尾声|番外)""",
+        ).containsMatchIn(title) || Regex(
+            """^(?:chapter|ch\\.?|episode|ep\\.?)\\s*[-:#]?\\s*\\d+""",
+            RegexOption.IGNORE_CASE,
+        ).containsMatchIn(title)
+    }
+
     fun parsePage(
         document: SourceDocument,
         config: BadcatPpConfigItem,
@@ -301,7 +348,7 @@ object BadcatWapPageParser {
             is EngineResult.Success -> result.value
         }
         coroutineContext?.ensureActive()
-        val toc = parseNovelToc(document, config, coroutineContext)
+        val toc = parseNovelTocWithConservativeExpansion(document, config, coroutineContext)
         coroutineContext?.ensureActive()
         return when (toc) {
             is EngineResult.Success -> EngineResult.Success(
