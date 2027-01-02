@@ -280,6 +280,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     is EngineResult.Failure -> throw NoStackTraceException(result.message)
                     is EngineResult.Success -> result.value
                 }
+                var storedRuleValidationAccepted: Boolean? = null
                 var storedFragment = storedRule?.let { rule ->
                     val stillSafe = when (val validation = BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(
                         document, rule, parseContext,
@@ -287,6 +288,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                         is EngineResult.Failure -> throw NoStackTraceException(validation.message)
                         is EngineResult.Success -> validation.value
                     }
+                    storedRuleValidationAccepted = stillSafe
                     if (stillSafe) {
                         BadcatWapPageParser.extractSafeNovelContentHtml(
                             document, baseConfig.copy(contentRule = rule), parseContext,
@@ -300,15 +302,27 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     val candidates = (BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(
                         document, 5, parseContext,
                     ) as? EngineResult.Success)?.value.orEmpty()
+                    val fragmentState = when (storedFragment) {
+                        null -> "not-extracted"
+                        is EngineResult.Success -> if (storedFragment.value == null) "empty" else "success"
+                        is EngineResult.Failure -> "failure"
+                    }
                     android.util.Log.w(
                         "BadcatWapRuleDiag",
-                        "stored-rule-rejected url=$pageUrl xpath=${storedRule.pageRule} " +
+                        "stored-rule-not-used url=$pageUrl xpath=${storedRule.pageRule} " +
+                            "validationAccepted=$storedRuleValidationAccepted fragmentState=$fragmentState " +
                             "failureCode=${extractionFailure?.code} failureMessage=${extractionFailure?.message.orEmpty()} " +
                             "candidates=${candidates.joinToString(";") { candidate ->
                                 "${candidate.xpath},text=${candidate.textLength},p=${candidate.paragraphCount},linkRatio=${candidate.linkTextRatio}"
                             }}",
                     )
-                    BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, pageUrl)
+                    // A missing/empty match can be a transient WebView DOM snapshot, not proof
+                    // that a previously verified XPath is unsafe. Retain it until an explicit
+                    // safety rejection is observed; later complete chapters may replace it
+                    // only after the normal two-page verification succeeds.
+                    if (extractionFailure?.code == app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE) {
+                        BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, pageUrl)
+                    }
                     storedRule = null
                     storedFragment = null
                 }

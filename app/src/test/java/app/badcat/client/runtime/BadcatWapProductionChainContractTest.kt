@@ -240,14 +240,20 @@ class BadcatWapProductionChainContractTest {
     }
 
     @Test
-    fun persistedGeneratedContentRulesAreRevalidatedAgainstTheLiveDomBeforeCanvasExtraction() {
+    fun persistedGeneratedContentRulesAreRevalidatedWithoutInvalidatingOnTransientEmptyDomSnapshots() {
         val model = projectFile("src/main/java/io/legado/app/ui/browser/WebViewModel.kt").readText()
-        val validation = model.substringAfter("var storedFragment = storedRule?.let { rule ->")
+        val validation = model.substringAfter("var storedRuleValidationAccepted: Boolean? = null")
             .substringBefore("if (storedFragment !is EngineResult.Success && storedRule != null)")
         assertTrue(validation.contains("validateCurrentContentCandidate"))
+        assertTrue(validation.contains("storedRuleValidationAccepted = stillSafe"))
         assertTrue(validation.contains("if (stillSafe)"))
-        assertTrue(model.contains("Generated WAP novel content rule no longer matches a clean current-page body"))
-        assertTrue(model.contains("invalidateVerifiedContentRule(context, pageUrl)"))
+        val rejection = model.substringAfter("if (storedFragment !is EngineResult.Success && storedRule != null)")
+            .substringBefore("if (storedFragment is EngineResult.Success)")
+        assertTrue(rejection.contains("stored-rule-not-used"))
+        assertTrue(rejection.contains("if (extractionFailure?.code == app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE)"))
+        assertTrue(rejection.contains("invalidateVerifiedContentRule(context, pageUrl)"))
+        assertFalse(rejection.trimStart().startsWith("BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule"))
+        assertTrue(rejection.contains("transient WebView DOM snapshot"))
     }
 
 
