@@ -71,6 +71,8 @@ import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.engine.BadcatWapBridgeQueueLease
 import app.badcat.engine.BadcatWapBridgeProtocol
 import app.badcat.engine.BadcatWapSearchPageMatcher
+import app.badcat.engine.BadcatWapDynamicContent
+import app.badcat.engine.ChapterContent
 import io.legado.app.help.webView.WebViewPool.DATA_HTML
 import io.legado.app.help.webView.toWebViewRequestConfig
 import io.legado.app.model.Download
@@ -90,7 +92,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         var sessionShowWebLog = false
         const val EXTRA_BADCAT_WAP_SEARCH = "badcat_wap_search"
         private const val BADCAT_WAP_BRIDGE_ASSET = "badcat/wap/WebViewJavascriptBridge.js"
-        private const val MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS = 5
+        private const val MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS = 16
+        private const val MAX_BADCAT_WAP_CHAPTER_PAGES = 32
     }
 
     private lateinit var pooledWebView: PooledWebView
@@ -118,11 +121,119 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
     private var wapPageCaptureInFlightUrl: String? = null
     private var wapPageCaptureAttemptUrl: String? = null
     private var wapPageCaptureAttempts = 0
+    private var wapObserverDocumentUrl: String? = null
+    private var wapPaginationDetailUrl: String? = null
+    private var wapPaginationChapterUrl: String? = null
+    private var wapPaginationNextUrl: String? = null
+    private val wapPaginationVisited = LinkedHashSet<String>()
+    private val wapPaginationPages = ArrayList<Pair<String, ChapterContent>>()
     private val isBadcatWapSearch: Boolean
         get() = intent.getBooleanExtra(EXTRA_BADCAT_WAP_SEARCH, false)
     private val badcatWapBridgeScript: String by lazy {
         assets.open(BADCAT_WAP_BRIDGE_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
+    private val badcatWapDynamicObserverScript = """
+        (function() {
+          if (window.__badcatWapState && window.__badcatWapState.installed) {
+            window.__badcatWapState.autoScrollEnabled = __BADCAT_ALLOW_AUTO_SCROLL__;
+            if (window.__badcatWapState.autoScrollEnabled) window.__badcatWapState.startScroll();
+            return;
+          }
+          const state = { installed: true, route: location.href, version: 0, lastMutation: Date.now(), payloads: [], payloadChars: 0, snapshots: [], autoScrollEnabled: __BADCAT_ALLOW_AUTO_SCROLL__ };
+          const remember = (value) => {
+            if (typeof value !== 'string' || !value || value.length > 2097152 || !/^\s*[\[{]/.test(value)) return;
+            while (state.payloads.length && state.payloadChars + value.length > 4194304) {
+              state.payloadChars -= state.payloads.shift().length;
+            }
+            if (state.payloadChars + value.length > 4194304) return;
+            state.payloads.push(value);
+            state.payloadChars += value.length;
+            if (state.payloads.length > 16) state.payloadChars -= state.payloads.shift().length;
+            state.version++; state.lastMutation = Date.now();
+          };
+          const originalFetch = window.fetch;
+          if (typeof originalFetch === 'function') {
+            window.fetch = function() {
+              return originalFetch.apply(this, arguments).then((response) => {
+                try {
+                  const type = response.headers && response.headers.get('content-type') || '';
+                  if (/json/i.test(type)) response.clone().text().then(remember).catch(() => {});
+                } catch (_) {}
+                return response;
+              });
+            };
+          }
+          const originalOpen = XMLHttpRequest.prototype.open;
+          const originalSend = XMLHttpRequest.prototype.send;
+          XMLHttpRequest.prototype.open = function(method, url) {
+            this.__badcatWapUrl = String(url || '');
+            return originalOpen.apply(this, arguments);
+          };
+          XMLHttpRequest.prototype.send = function() {
+            this.addEventListener('load', function() {
+              try {
+                const type = this.getResponseHeader('content-type') || '';
+                if (/json/i.test(type)) remember(this.responseType === 'json' ? JSON.stringify(this.response) : this.responseText);
+              } catch (_) {}
+            });
+            return originalSend.apply(this, arguments);
+          };
+          const saveSnapshot = () => {
+            try {
+              const html = document.documentElement && document.documentElement.outerHTML;
+              if (html && html.length <= 524288 && state.snapshots[state.snapshots.length - 1] !== html) {
+                state.snapshots.push(html);
+                if (state.snapshots.length > 8) state.snapshots.shift();
+              }
+            } catch (_) {}
+          };
+          const observer = new MutationObserver(() => {
+            state.version++; state.lastMutation = Date.now();
+            if (state.snapshotTimer) clearTimeout(state.snapshotTimer);
+            state.snapshotTimer = setTimeout(saveSnapshot, 500);
+          });
+          const start = () => {
+            if (document.documentElement) observer.observe(document.documentElement, {subtree:true, childList:true, characterData:true});
+            saveSnapshot();
+          };
+          if (document.documentElement) start();
+          else document.addEventListener('DOMContentLoaded', start, {once:true});
+          state.startScroll = () => {
+            if (state.scrolling) return;
+            state.scrolling = true;
+            const restoreY = window.scrollY;
+            let lastHeight = -1, stableSteps = 0, scrollSteps = 0;
+            state.scrollTimer = setInterval(() => {
+              const height = Math.max(document.body ? document.body.scrollHeight : 0,
+                                      document.documentElement ? document.documentElement.scrollHeight : 0);
+              window.scrollTo(0, height);
+              state.version++; state.lastMutation = Date.now();
+              if (height === lastHeight) stableSteps++; else stableSteps = 0;
+              lastHeight = height; scrollSteps++;
+              if (stableSteps >= 3 || scrollSteps >= 20) {
+                clearInterval(state.scrollTimer);
+                state.scrollTimer = null;
+                state.scrolling = false;
+                window.scrollTo(0, restoreY);
+                state.lastMutation = Date.now();
+                saveSnapshot();
+              }
+            }, 500);
+          };
+          state.routeTimer = setInterval(() => {
+            if (state.route !== location.href) {
+              state.route = location.href; state.version++; state.lastMutation = Date.now();
+              state.snapshots = []; state.payloads = []; state.payloadChars = 0;
+              if (state.scrollTimer) clearInterval(state.scrollTimer);
+              state.scrollTimer = null; state.scrolling = false;
+              if (state.autoScrollEnabled) state.startScroll();
+            }
+          }, 250);
+          state.scrolling = false;
+          if (state.autoScrollEnabled) state.startScroll();
+          window.__badcatWapState = state;
+        })();
+    """.trimIndent()
     private val saveImage = registerForActivityResult(HandleFileContract()) {
         it.uri?.let { uri ->
             ACache.get().put(imagePathKey, uri.toString())
@@ -583,6 +694,8 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             wapPageCaptureInFlightUrl = null
             wapPageCaptureAttemptUrl = null
             wapPageCaptureAttempts = 0
+            wapObserverDocumentUrl = null
+            if (wapPaginationNextUrl != null && url != wapPaginationNextUrl) clearBadcatWapPagination()
             if (isBadcatWapSearch) {
                 url?.let {
                     wapQueueLease.onMainFramePageStarted(it, wapDocumentGeneration)
@@ -675,8 +788,24 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             if (wapPageCaptureAttempts >= MAX_BADCAT_WAP_PAGE_CAPTURE_ATTEMPTS) return
             wapPageCaptureAttempts++
             val generation = wapDocumentGeneration
+            if (wapObserverDocumentUrl != url) {
+                wapObserverDocumentUrl = url
+                val allowAutoScroll = knownDetailUrl != null || explicitChapterUrl || selectedContextMatchesUrl
+                val observerScript = badcatWapDynamicObserverScript.replace(
+                    "__BADCAT_ALLOW_AUTO_SCROLL__",
+                    allowAutoScroll.toString(),
+                )
+                view.evaluateJavascript(guardWapScript(url, observerScript), null)
+                view.postDelayed({
+                    if (generation == wapDocumentGeneration && view.url == url) {
+                        captureBadcatWapPage(view, url)
+                        scheduleBadcatWapSpaRoutePoll(view, url, generation, 0)
+                    }
+                }, 1_500L)
+                return
+            }
             val captureScript =
-                "(function(){if(location.href!==${JSONObject.quote(url)}||document.readyState!=='complete')return null;return document.documentElement.outerHTML;})()"
+                "(function(){const s=window.__badcatWapState;if(location.href!==${JSONObject.quote(url)}||document.readyState!=='complete'||(s&&(s.scrolling||Date.now()-s.lastMutation<1200)))return null;return JSON.stringify({url:location.href,html:document.documentElement.outerHTML,jsonPayloads:s?s.payloads:[],snapshots:s?s.snapshots:[],version:s?s.version:0});})()"
             wapPageCaptureInFlightUrl = url
             view.evaluateJavascript(captureScript) { encodedHtml ->
                 if (generation != wapDocumentGeneration || view.url != url) {
@@ -684,24 +813,39 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     // A stale document callback must never clear state owned by a newer generation.
                     return@evaluateJavascript
                 }
-                val html = runCatching {
-                    JSONTokener(encodedHtml).nextValue() as? String
-                }.getOrNull()?.takeIf(String::isNotBlank)
-                if (html == null) {
+                val captured = runCatching {
+                    val json = JSONTokener(encodedHtml).nextValue() as? String ?: return@runCatching null
+                    JSONObject(json)
+                }.getOrNull()
+                val html = captured?.optString("html")?.takeIf(String::isNotBlank)
+                val jsonPayloads = captured?.optJSONArray("jsonPayloads")?.let { array ->
+                    (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf(String::isNotBlank) }
+                }.orEmpty()
+                val dynamicSnapshots = captured?.optJSONArray("snapshots")?.let { array ->
+                    (0 until array.length()).mapNotNull { index -> array.optString(index).takeIf(String::isNotBlank) }
+                }.orEmpty()
+                if (html == null && jsonPayloads.isEmpty()) {
                     if (wapPageCaptureInFlightUrl == url) wapPageCaptureInFlightUrl = null
                     scheduleBadcatWapPageCaptureRetry(view, url, generation)
                     return@evaluateJavascript
                 }
-                val chapterDetailUrl = knownDetailUrl ?: selected?.takeIf { selectedContextMatchesUrl }?.detailUrl
+                val activePagination = if (wapPaginationNextUrl == url) {
+                    val detail = wapPaginationDetailUrl
+                    val chapter = wapPaginationChapterUrl
+                    if (detail != null && chapter != null) detail to chapter else null
+                } else null
+                val chapterDetailUrl = knownDetailUrl ?: activePagination?.first
+                    ?: selected?.takeIf { selectedContextMatchesUrl }?.detailUrl
+                val chapterUrl = activePagination?.second ?: url
                 val detailSnapshot = chapterDetailUrl?.let { BadcatWapPageSessionRegistry.get(it) }
-                val chapterIsInKnownToc = detailSnapshot?.chapters?.any { it.url == url } == true
+                val chapterIsInKnownToc = detailSnapshot?.chapters?.any { it.url == chapterUrl } == true || activePagination != null
             val parseAsDetailPage = {
                 val fallbackBookName = selected
                 ?.takeIf { it.targetUrl == url || it.detailUrl == url }
                 ?.bookName
                 ?: view.title?.takeIf { it.isNotBlank() && it != url }
                 ?: Uri.parse(url).host.orEmpty()
-                viewModel.parseBadcatWapPage(url, html, fallbackBookName, onParsed = { snapshot ->
+                viewModel.parseBadcatWapPage(url, html.orEmpty(), fallbackBookName, jsonPayloads = jsonPayloads, onParsed = { snapshot ->
                 if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                 return@parseBadcatWapPage
                 }
@@ -723,18 +867,14 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                 }, fallbackAuthor = selected?.author)
             }
                 if (chapterIsInKnownToc && chapterDetailUrl != null) {
-                    viewModel.parseBadcatWapChapter(chapterDetailUrl, url, html, onParsed = { content ->
+                    viewModel.parseBadcatWapChapter(chapterDetailUrl, chapterUrl, html.orEmpty(), pageUrl = url, jsonPayloads = jsonPayloads, dynamicSnapshots = dynamicSnapshots, onParsed = { content ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@parseBadcatWapChapter
                         }
                         wapPageCaptureInFlightUrl = null
                         wapPageCaptureDocumentUrl = url
                         wapPageCaptureAttempts = 0
-                        binding.titleBar.subtitle = "${detailSnapshot.bookName} · ${content.title} · 已提取"
-                        startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
-                            putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, chapterDetailUrl)
-                            putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
-                        })
+                        handleBadcatWapChapterPage(view, chapterDetailUrl, chapterUrl, url, content, generation, detailSnapshot?.bookName ?: selected?.bookName ?: Uri.parse(chapterUrl).host.orEmpty())
                     }, onFailure = {
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@parseBadcatWapChapter
@@ -746,7 +886,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     viewModel.parseBadcatWapChapter(
                         detailUrl = url,
                         chapterUrl = url,
-                        html = html,
+                        html = html.orEmpty(),
+                        jsonPayloads = jsonPayloads,
+                        dynamicSnapshots = dynamicSnapshots,
                         onParsed = { content ->
                             if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                                 return@parseBadcatWapChapter
@@ -754,11 +896,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                             wapPageCaptureInFlightUrl = null
                             wapPageCaptureDocumentUrl = url
                             wapPageCaptureAttempts = 0
-                            binding.titleBar.subtitle = "${content.title} · 已识别独立章节"
-                            startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
-                                putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, url)
-                                putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
-                            })
+                            handleBadcatWapChapterPage(view, url, url, url, content, generation, content.title)
                         },
                         onFailure = {
                             if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
@@ -773,23 +911,19 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                         fallbackAuthor = selected?.takeIf { selectedContextMatchesUrl }?.author,
                     )
                 } else if (!selectedContextMatchesUrl) {
-                    viewModel.inspectBadcatWapStandaloneChapter(url, html) { recognized ->
+                    viewModel.inspectBadcatWapStandaloneChapter(url, html.orEmpty()) { recognized ->
                         if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) {
                             return@inspectBadcatWapStandaloneChapter
                         }
                         if (recognized) {
                             viewModel.parseBadcatWapChapter(
-                                detailUrl = url, chapterUrl = url, html = html,
+                                detailUrl = url, chapterUrl = url, html = html.orEmpty(), jsonPayloads = jsonPayloads, dynamicSnapshots = dynamicSnapshots,
                                 onParsed = { content ->
                                     if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) return@parseBadcatWapChapter
                                     wapPageCaptureInFlightUrl = null
                                     wapPageCaptureDocumentUrl = url
                                     wapPageCaptureAttempts = 0
-                                    binding.titleBar.subtitle = "${content.title} · 已识别独立章节"
-                                    startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
-                                        putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, url)
-                                        putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, url)
-                                    })
+                                    handleBadcatWapChapterPage(view, url, url, url, content, generation, content.title)
                                 },
                                 onFailure = {
                                     if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != url) return@parseBadcatWapChapter
@@ -812,6 +946,101 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     parseAsDetailPage()
                 }
             }
+        }
+
+        private fun handleBadcatWapChapterPage(
+            view: WebView,
+            detailUrl: String,
+            chapterUrl: String,
+            pageUrl: String,
+            content: ChapterContent,
+            generation: Long,
+            bookName: String,
+        ) {
+            if (isFinishing || isDestroyed || generation != wapDocumentGeneration || view.url != pageUrl) return
+            if (wapPaginationChapterUrl != null &&
+                (wapPaginationChapterUrl != chapterUrl || wapPaginationDetailUrl != detailUrl)
+            ) clearBadcatWapPagination()
+            if (wapPaginationChapterUrl == null) {
+                wapPaginationDetailUrl = detailUrl
+                wapPaginationChapterUrl = chapterUrl
+            }
+            if (!wapPaginationVisited.add(pageUrl)) {
+                clearBadcatWapPagination()
+                binding.titleBar.subtitle = "同章分页检测到循环链接，已停止合并"
+                return
+            }
+            wapPaginationPages += pageUrl to content
+            val next = content.nextPageUrls.firstOrNull { it !in wapPaginationVisited }
+            if (next != null) {
+                if (wapPaginationPages.size >= MAX_BADCAT_WAP_CHAPTER_PAGES ||
+                    !BadcatWapChapterUrlPolicy.isSameOriginPage(next, chapterUrl)
+                ) {
+                    clearBadcatWapPagination()
+                    binding.titleBar.subtitle = "同章分页超过安全边界或跨越章节来源，未交接阅读器"
+                    return
+                }
+                wapPaginationNextUrl = next
+                binding.titleBar.subtitle = bookName + " · " + content.title + " · 正在合并第" + (wapPaginationPages.size + 1) + "页"
+                view.loadUrl(next)
+                return
+            }
+            val merged = when (val result = BadcatWapDynamicContent.mergeChapterContentPages(chapterUrl, wapPaginationPages)) {
+                is app.badcat.engine.EngineResult.Failure -> {
+                    clearBadcatWapPagination()
+                    binding.titleBar.subtitle = "同章分页合并失败：" + result.message
+                    return
+                }
+                is app.badcat.engine.EngineResult.Success -> result.value
+            }
+            BadcatWapPageSessionRegistry.putChapterContent(detailUrl, chapterUrl, merged)
+            clearBadcatWapPagination()
+            binding.titleBar.subtitle = bookName + " · " + merged.title + " · 已合并正文"
+            startActivity(Intent(this@WebViewActivity, BadcatWapReaderActivity::class.java).apply {
+                putExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL, detailUrl)
+                putExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL, chapterUrl)
+            })
+        }
+
+        private fun clearBadcatWapPagination() {
+            wapPaginationDetailUrl = null
+            wapPaginationChapterUrl = null
+            wapPaginationNextUrl = null
+            wapPaginationVisited.clear()
+            wapPaginationPages.clear()
+        }
+
+        private fun scheduleBadcatWapSpaRoutePoll(
+            view: WebView,
+            observedUrl: String,
+            generation: Long,
+            attempt: Int,
+        ) {
+            if (attempt >= 40 || isFinishing || isDestroyed) return
+            view.postDelayed({
+                if (isFinishing || isDestroyed || generation != wapDocumentGeneration) return@postDelayed
+                view.evaluateJavascript("location.href") { encoded ->
+                    if (generation != wapDocumentGeneration) return@evaluateJavascript
+                    val current = runCatching { JSONTokener(encoded).nextValue() as? String }.getOrNull()
+                    if (!current.isNullOrBlank() && current != observedUrl && current == view.url) {
+                        wapDocumentGeneration++
+                        val nextGeneration = wapDocumentGeneration
+                        wapBridgeDocumentUrl = null
+                        wapSearchScriptDocumentUrl = null
+                        wapPageCaptureDocumentUrl = null
+                        wapPageCaptureInFlightUrl = null
+                        wapPageCaptureAttemptUrl = null
+                        wapPageCaptureAttempts = 0
+                        wapObserverDocumentUrl = null
+                        if (current != wapPaginationNextUrl) clearBadcatWapPagination()
+                        viewModel.observeBadcatWapNavigation(current)
+                        captureBadcatWapPage(view, current)
+                        scheduleBadcatWapSpaRoutePoll(view, current, nextGeneration, 0)
+                    } else {
+                        scheduleBadcatWapSpaRoutePoll(view, observedUrl, generation, attempt + 1)
+                    }
+                }
+            }, 750L)
         }
 
         private fun scheduleBadcatWapPageCaptureRetry(view: WebView, url: String, generation: Long) {

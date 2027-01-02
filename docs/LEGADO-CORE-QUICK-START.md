@@ -1,3 +1,12 @@
+# 第五类专属编号 185｜实现 SPA/AJAX/JSON、同章分页与动态连续阅读支持（2027-01-03，待 CI）
+
+- WebView 生产捕获链增加 MutationObserver、History API 路由轮询与有界自动滚动；动态 DOM 快照最多 8 份、每份最多 512 KiB，滚动最多 20 步，触发懒加载/无限滚动后等待页面静稳再捕获。SPA pushState/replaceState 路由由原生轮询识别，不再只依赖 onPageFinished。
+- fetch/XHR JSON 响应捕获限制为最多 16 个 payload、单个最多 2 MiB、总量最多 4 MiB。新增 JSON 正文、JSON 目录、JSON nextPageUrl 与顶层 JSON 文档解析；只接受明确正文/章节字段、同 Host 章节链接与安全 HTTP(S) 资源，拒绝脚本/嵌入控件/事件属性/不安全链接；图片继续走既有 Legado 安全 URL normalizer。
+- 动态 DOM 快照按当前静态/已跨页验证 PPRule 提取正文容器，按段落去重合并；检测到多个章节标题边界或超限时 fail-closed，不将多章串接。没有已验证规则时，仍沿用原有候选发现与跨页验证，不把单次快照发现规则直接持久化。
+- 同章分页同时支持 contentRule.nextPageRule（XPath/RE）与 JSON nextPageUrl。只接受同 Host、同路径或仅带分页序号后缀的续页 URL，排除“下一章/下一回”链接；每页再次核对章节标题，循环/跨章/跨 Host 拒绝；最多 32 页，按顺序合并并重定位图片/链接/命名锚点 UTF-16 偏移，发生重复段落导致偏移不可靠时明确标记 anchor completeness=false。
+- 新增 integration-contract 回归：JSON-only 目录/正文/下一页解析、同章分页路径识别、跨章拒绝、动态段落去重、分页正文及锚点偏移；新增 API28/API35 生产 WebView E2E fixture，覆盖 SPA pushState、动态 DOM 追加与 JSON-only 正文 Canvas handoff。
+- 本轮按用户要求先完成全部代码与回归，不提前启动 CI。提交后再对同一 SHA 跑第一层和第五类 API28/API35 E2E；真实公开站点五章验收仍须单独看实际日志，不把本地 fixture 通过等同站点适配通过。第二层八类验收未启动；不访问停用服务器/私有 API，不绕过登录/VIP/付费/验证码，不修改原版 APK/DEX/原始数据。
+
 - #182 实际 CI：第一层 run 53298232690（SHA 7017596937c8d7bb6eb5baf7834663c58442ce7a）成功。第五类 E2E run 53298232681 instrumentation 编译成功；API28 8 项中 1 项失败（听雨），API35 8 项中 2 项失败（听雨、17K），0 项被跳过。知途、逐浪、好心情用例在 API28/API35 均通过；17K 本轮失败是《仙尊重生我妈卖鱼供我复读》详情页仅列出 2 个可用目录章节，无法满足五章样本。听雨第3章页面明确标记(1/2)，导航“下一页”指向同章续页，不满足独立章节门槛。历史 #178 的 17K 双端五章证据仍保留，但 #182 新样本不算通过。
 - #181 首轮 CI 结果：第一层 run 53297751717（SHA a14bee04ad1f9325223f0bbf999383a832cbdada）1417 项中 1 项失败；听雨章节标题推断把页面标题尾缀“ - 听雨中文网”误并入“第2章”，#182 改为优先取可见 H1 的章节名；若 H1 没有章节号则仅取文档标题中的章节编号。
 - 第五类 run 53297751667 的 instrumentation 编译失败：新 17K TOC 测试使用了未导入的 assertEquals，#182 改用现有 assertTrue；API28 因编译失败跳过，API35 也未完成真实网站测试（同时记录到一次 adb exit code 1）。不能把这轮视作站点验证结果。

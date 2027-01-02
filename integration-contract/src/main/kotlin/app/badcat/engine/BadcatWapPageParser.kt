@@ -29,9 +29,10 @@ data class BadcatWapPageSnapshot(
  * Conservative static subset of the original TransEngine/TransUtils webpage path.
  * The caller must select the exact Host config from the offline catalog first.
  * The original novel TransEngine.transList/transContent path is static: it
- * consumes pageRule through the RE/XPath helper and does not execute the comic
- * pageJs fields or nextPageRule. This adapter intentionally mirrors that
- * single-response novel behavior; it does not invent pagination.
+ * consumes pageRule through the RE/XPath helper and does not execute comic
+ * pageJs fields. The separate extractNovelNextPageUrls adapter interprets an
+ * explicit contentRule.nextPageRule only as a same-chapter continuation; it
+ * never adds those continuation URLs to the novel TOC.
  */
 object BadcatWapPageParser {
     const val MAX_DOCUMENT_CHARS = 4 * 1024 * 1024
@@ -207,6 +208,12 @@ object BadcatWapPageParser {
             is EngineResult.Success -> Unit
         }
         coroutineContext?.ensureActive()
+        if (root.text().isBlank() && root.select("img[src]").isEmpty()) {
+            return EngineResult.Failure(
+                EngineErrorCode.NOT_FOUND,
+                "The selected Badcat PPRule content container is empty",
+            )
+        }
         return EngineResult.Success(root.html())
     }
 
@@ -334,6 +341,58 @@ object BadcatWapPageParser {
             RegexOption.IGNORE_CASE,
         ).containsMatchIn(title)
     }
+
+    fun extractNovelNextPageUrls(
+        document: SourceDocument,
+        config: BadcatPpConfigItem,
+        coroutineContext: CoroutineContext? = null,
+    ): EngineResult<List<String>> {
+        coroutineContext?.ensureActive()
+        val contentRule = config.contentRule ?: return EngineResult.Success(emptyList())
+        val expression = contentRule.nextPageRule.trim()
+        if (expression.isEmpty()) return EngineResult.Success(emptyList())
+        val candidates = when (contentRule.ruleType) {
+            BadcatPpRuleType.XPATH -> when (val result = BadcatPpRuleEvaluator.extractNovelListElements(
+                document,
+                BadcatPpRule(ruleTypeValue = contentRule.ruleTypeValue, pageRule = expression),
+                coroutineContext,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> result.value.map { it.attr("href").trim() to it.text().trim() }
+            }
+            BadcatPpRuleType.RE -> when (val result = BadcatPpRuleEvaluator.extractScalar(
+                document,
+                BadcatPpRule(ruleTypeValue = contentRule.ruleTypeValue, pageRule = expression),
+                coroutineContext,
+            )) {
+                is EngineResult.Failure -> return result
+                is EngineResult.Success -> listOfNotNull(result.value?.trim()?.takeIf(String::isNotBlank)?.let { it to "" })
+            }
+            BadcatPpRuleType.UNRECOGNIZED -> return EngineResult.Failure(
+                EngineErrorCode.UNSUPPORTED_RULE, "Pagination uses an unknown Badcat PPRule type",
+            )
+        }
+        val host = BadcatWapRuleCandidateAnalyzer.normalizedHost(document.url)
+            ?: return EngineResult.Failure(EngineErrorCode.INVALID_SOURCE, "Pagination requires a safe HTTP(S) chapter URL")
+        val seen = LinkedHashSet<String>()
+        candidates.forEach { (href, label) ->
+            coroutineContext?.ensureActive()
+            if (Regex("下一章|下一回|下章|next chapter", RegexOption.IGNORE_CASE).containsMatchIn(label)) return@forEach
+            val absolute = resolveSafeHttpUrl(document.url, href) ?: return@forEach
+            if (BadcatWapRuleCandidateAnalyzer.normalizedHost(absolute) == host &&
+                absolute != document.url && isLikelySameChapterPageUrl(document.url, absolute)
+            ) seen += absolute
+        }
+        return EngineResult.Success(seen.toList())
+    }
+
+    private fun isLikelySameChapterPageUrl(currentUrl: String, nextUrl: String): Boolean = runCatching {
+        val current = URI(currentUrl).normalize()
+        val next = URI(nextUrl).normalize()
+        if (current.path == next.path) return true
+        val pageSuffix = Regex("""(?i)(?:[_-](?:page)?\d+)(?=\.[^/]+$|$)""")
+        pageSuffix.replace(current.path.orEmpty(), "") == pageSuffix.replace(next.path.orEmpty(), "")
+    }.getOrDefault(false)
 
     fun parsePage(
         document: SourceDocument,

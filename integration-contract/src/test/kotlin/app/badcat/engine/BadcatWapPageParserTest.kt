@@ -168,6 +168,42 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun extractsSameChapterPaginationLinksWithoutAddingThemToTheNovelToc() {
+        val document = SourceDocument(
+            "https://book.example/chapter/9",
+            """
+            <article><p>正文</p></article>
+            <a class="next-page" href="?page=2">下一页</a>
+            <a class="next-page" href="/chapter/9_1">下一页（续）</a>
+            <a class="next-page" href="https://other.example/chapter/9?page=3">跨站链接</a>
+            <a class="next-page" href="https://book.example/chapter/10">下一章</a>
+            """.trimIndent(),
+        )
+        val config = config().copy(
+            contentRule = config().contentRule?.copy(nextPageRule = "//a[@class='next-page']"),
+        )
+        val result = assertIs<EngineResult.Success<List<String>>>(
+            BadcatWapPageParser.extractNovelNextPageUrls(document, config),
+        )
+        assertEquals(listOf("https://book.example/chapter/9?page=2", "https://book.example/chapter/9_1"), result.value)
+    }
+
+    @Test
+    fun extractsRegexDefinedSameChapterPaginationUrl() {
+        val document = SourceDocument(
+            "https://book.example/chapter/9",
+            """<a class="next-page" href="?page=2">下一页</a>""",
+        )
+        val config = config().copy(
+            contentRule = BadcatPpRule(0, """href=["']([^"']+)["']"""),
+        )
+        val result = assertIs<EngineResult.Success<List<String>>>(
+            BadcatWapPageParser.extractNovelNextPageUrls(document, config),
+        )
+        assertEquals(listOf("https://book.example/chapter/9?page=2"), result.value)
+    }
+
+    @Test
     fun cancellationAfterLastSelectedChapterIsCheckedBeforeTocSuccess() {
         val job = Job()
         val context = CancellingJob(job, 4)

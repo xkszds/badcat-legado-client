@@ -37,6 +37,7 @@ import app.badcat.client.runtime.BadcatWapPageSessionRegistry
 import app.badcat.client.runtime.BadcatWapChapterUrlPolicy
 import app.badcat.engine.BadcatPpRuleEvaluator
 import app.badcat.engine.BadcatWapPageParser
+import app.badcat.engine.BadcatWapDynamicContent
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
 import app.badcat.engine.SourceDocument
 import app.badcat.engine.CssChapterContentParser
@@ -70,6 +71,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         onFailure: () -> Unit = {},
         fallbackAuthor: String? = null,
         cancellationJob: Job? = null,
+        jsonPayloads: List<String> = emptyList(),
     ) {
         execute {
             val parseContext = currentCoroutineContext().let { activeContext ->
@@ -84,6 +86,9 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 is EngineResult.Success -> result.value
             }
             val document = SourceDocument(url, html)
+            val pageJsonPayloads = (jsonPayloads + listOfNotNull(
+                BadcatWapDynamicContent.extractJsonPayloadFromDocument(url, html),
+            )).takeLast(BadcatWapDynamicContent.MAX_JSON_PAYLOADS)
             val staticConfig = when (val result = catalog.selectForUrl(url, parseContext)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
@@ -148,6 +153,12 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
             if (initial.chapters.isNotEmpty()) {
                 initial
             } else {
+                val jsonSnapshot = if (pageJsonPayloads.isNotEmpty()) {
+                    (BadcatWapDynamicContent.extractJsonNovelToc(url, pageJsonPayloads, fallbackBookName) as? EngineResult.Success)?.value
+                } else null
+                if (jsonSnapshot != null) {
+                    jsonSnapshot
+                } else {
                 var generatedTocRule = when (val result = BadcatWapGeneratedRuleStore.loadVerifiedTocRule(context, url)) {
                     is EngineResult.Failure -> throw NoStackTraceException(result.message)
                     is EngineResult.Success -> result.value
@@ -193,6 +204,7 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                         is EngineResult.Success -> parsed.value
                     }
                 }
+                }
             }
         }.onSuccess { snapshot ->
             if (cancellationJob?.isActive == false) return@onSuccess
@@ -231,6 +243,8 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
         fallbackBookName: String? = null,
         fallbackAuthor: String? = null,
         standaloneDocumentRecognized: Boolean = false,
+        jsonPayloads: List<String> = emptyList(),
+        dynamicSnapshots: List<String> = emptyList(),
     ) {
         execute {
             val parseContext = currentCoroutineContext().let { activeContext ->
@@ -242,8 +256,20 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                 throw NoStackTraceException("WAP chapter document must remain on the selected chapter origin")
             }
             val document = SourceDocument(pageUrl, html)
+            val pageJsonPayloads = (jsonPayloads + listOfNotNull(
+                BadcatWapDynamicContent.extractJsonPayloadFromDocument(pageUrl, html),
+            )).takeLast(BadcatWapDynamicContent.MAX_JSON_PAYLOADS)
             val snapshot = BadcatWapPageSessionRegistry.get(detailUrl)
             val chapterFromToc = snapshot?.chapters?.singleOrNull { it.url == chapterUrl }
+            if (pageUrl != chapterUrl && chapterFromToc != null) {
+                val actualTitle = BadcatWapDynamicContent.normalizePageTitle(
+                    BadcatWapPageParser.inferStandaloneChapterTitle(document, fallbackChapterTitle),
+                )
+                val expectedTitle = BadcatWapDynamicContent.normalizePageTitle(chapterFromToc.title)
+                if (actualTitle != "网页章节" && actualTitle != expectedTitle) {
+                    throw NoStackTraceException("Same-chapter pagination changed chapter identity")
+                }
+            }
             val standalone = chapterFromToc == null && allowStandaloneChapter &&
                 detailUrl == chapterUrl &&
                 (BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(chapterUrl) || standaloneDocumentRecognized)
@@ -273,13 +299,35 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     document, baseConfig.copy(contentRule = rule), parseContext,
                 )
             }
-            val fragment = if (staticFragment is EngineResult.Success) {
-                staticFragment.value
-            } else {
-                var storedRule = when (val result = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, pageUrl)) {
-                    is EngineResult.Failure -> throw NoStackTraceException(result.message)
-                    is EngineResult.Success -> result.value
+            val dynamicRule = staticConfig?.contentRule ?: when (
+                val result = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, pageUrl)
+            ) {
+                is EngineResult.Failure -> throw NoStackTraceException(result.message)
+                is EngineResult.Success -> result.value
+            }
+            val dynamicFragments = if (dynamicRule != null) {
+                dynamicSnapshots.take(8).mapNotNull { snapshot ->
+                    if (snapshot.length > BadcatWapPageParser.MAX_DOCUMENT_CHARS) null
+                    else (BadcatWapPageParser.extractSafeNovelContentHtml(
+                        SourceDocument(pageUrl, snapshot), baseConfig.copy(contentRule = dynamicRule), parseContext,
+                    ) as? EngineResult.Success)?.value
                 }
+            } else emptyList()
+            val dynamicFragment = if (dynamicFragments.isNotEmpty()) {
+                BadcatWapDynamicContent.mergeSafeNovelFragments(pageUrl, dynamicFragments)
+            } else null
+            if (dynamicFragment is EngineResult.Failure && dynamicFragment.code == app.badcat.engine.EngineErrorCode.UNSUPPORTED_RULE) {
+                throw NoStackTraceException(dynamicFragment.message)
+            }
+            val jsonFragment = if (staticFragment !is EngineResult.Success && dynamicFragment !is EngineResult.Success && pageJsonPayloads.isNotEmpty()) {
+                BadcatWapDynamicContent.extractJsonNovelContentHtml(pageUrl, pageJsonPayloads)
+            } else null
+            val fragment = when {
+                dynamicFragment is EngineResult.Success -> dynamicFragment.value
+                staticFragment is EngineResult.Success -> staticFragment.value
+                jsonFragment is EngineResult.Success -> jsonFragment.value
+                else -> {
+                var storedRule = dynamicRule
                 var storedRuleValidationAccepted: Boolean? = null
                 var storedFragment = storedRule?.let { rule ->
                     val stillSafe = when (val validation = BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(
@@ -353,16 +401,30 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                         is EngineResult.Success -> result.value
                     }
                 }
+                }
             }
             val chapter = chapterFromToc ?: app.badcat.engine.BadcatWapChapterLink(
                 index = 0,
                 title = BadcatWapPageParser.inferStandaloneChapterTitle(document, fallbackChapterTitle),
                 url = chapterUrl,
             )
-            val content = when (val result = CssChapterContentParser().parseRenderedContent(fragment, pageUrl, chapter.title)) {
+            val parsedContent = when (val result = CssChapterContentParser().parseRenderedContent(fragment, pageUrl, chapter.title)) {
                 is EngineResult.Failure -> throw NoStackTraceException(result.message)
                 is EngineResult.Success -> result.value
             }
+            val ruleNextPages = when (val result = BadcatWapPageParser.extractNovelNextPageUrls(document, baseConfig.copy(contentRule = dynamicRule), parseContext)) {
+                is EngineResult.Failure -> emptyList()
+                is EngineResult.Success -> result.value
+            }
+            val jsonNextPages = when (val result = BadcatWapDynamicContent.extractJsonNextPageUrls(pageUrl, pageJsonPayloads)) {
+                is EngineResult.Failure -> emptyList()
+                is EngineResult.Success -> result.value
+            }
+            val nextPageUrls = (ruleNextPages + jsonNextPages).distinct()
+            val content = parsedContent.copy(
+                nextPageUrl = nextPageUrls.firstOrNull(),
+                nextPageUrls = nextPageUrls,
+            )
             content to if (standalone) {
                 app.badcat.engine.BadcatWapPageSnapshot(
                     detailUrl = detailUrl,

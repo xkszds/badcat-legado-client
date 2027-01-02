@@ -110,6 +110,42 @@ class BadcatWapWebViewEndToEndTest {
 
 
     @Test
+    fun capturesAjaxJsonBodyAndDynamicDomAppendBeforeCanvasHandoff() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val host = "pprule-dynamic-${System.nanoTime().toString().replace("-", "")}.test"
+        val preferences = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+        val tocKey = "$host#toc"
+        val nameKey = "$host#identity-name"
+        val authorKey = "$host#identity-author"
+        val contentKey = host
+        preferences.edit().remove(tocKey).remove(nameKey).remove(authorKey).remove(contentKey).commit()
+        val detailOne = "https://$host/book/1"
+        val detailTwo = "https://$host/book/2"
+        val chapterOne = "https://$host/chapter/book-one/1"
+        val chapterTwo = "https://$host/chapter/book-two/1"
+        val chapterThree = "https://$host/chapter/book-two/2"
+        try {
+            openDetailPage(context, detailOne, detailHtml("第一部动态测试小说", "作者甲", "book-one"))
+            openDetailPage(context, detailTwo, detailHtml("第二部动态测试小说", "作者乙", "book-two"))
+            openChapterPage(instrumentation, context, detailOne, chapterOne, chapterHtml("第一章 静态样本"))
+            openSpaChapterPage(instrumentation, context, detailTwo, chapterTwo, dynamicallyAppendedChapterHtml("第二章 动态追加"))
+            val dynamic = BadcatWapPageSessionRegistry.getChapterContent(detailTwo, chapterTwo)
+            assertNotNull("Dynamic DOM content must reach the Canvas handoff", dynamic)
+            assertTrue(dynamic?.text?.contains("滚动追加正文标记") == true)
+
+            openChapterPage(instrumentation, context, detailTwo, chapterThree, jsonOnlyChapterHtml("第三章 JSON正文"))
+            val json = BadcatWapPageSessionRegistry.getChapterContent(detailTwo, chapterThree)
+            assertNotNull("AJAX/JSON-only content must reach the Canvas handoff", json)
+            assertTrue(json?.text?.contains("JSON正文标记") == true)
+        } finally {
+            preferences.edit().remove(tocKey).remove(nameKey).remove(authorKey).remove(contentKey).commit()
+            BadcatWapPageSessionRegistry.clear(detailOne)
+            BadcatWapPageSessionRegistry.clear(detailTwo)
+        }
+    }
+
+    @Test
     fun live17kHandoffAcceptsOnlyItsKnownCanonicalHostRedirect() {
         val requested = Uri.parse("https://www.17k.com/chapter/3690410/50802388.html")
         assertTrue(
@@ -720,6 +756,91 @@ class BadcatWapWebViewEndToEndTest {
               <h1>$title</h1>
               <main><article id="chapter-body">$paragraphs</article></main>
               <aside class="recommend">相关推荐：这段内容不得进入正文。</aside>
+            </body></html>
+        """.trimIndent()
+    }
+
+    private fun openSpaChapterPage(
+        instrumentation: Instrumentation,
+        context: Context,
+        detailUrl: String,
+        chapterUrl: String,
+        chapterHtml: String,
+    ) {
+        val monitor = instrumentation.addMonitor(BadcatWapReaderActivity::class.java.name, null, false)
+        val path = Uri.parse(chapterUrl).encodedPath
+        val initial = detailHtml("SPA 动态目录", "作者乙", "book-two")
+        val chapterBody = chapterHtml.substringAfter("<body>").substringBeforeLast("</body>").substringBefore("<script>")
+        val appended = (1..8).joinToString("") { index ->
+            "<p>滚动追加正文标记 $index。页面通过动态 DOM 更新追加连续正文段落。</p>"
+        }
+        val routeScript = """
+            <script>
+              setTimeout(function() {
+                history.pushState({}, '', '$path');
+                document.body.innerHTML = ${JSONObject.quote(chapterBody)} +
+                  '<div id="scroll-spacer" style="height:3000px"></div>';
+                let appendedOnce = false;
+                window.addEventListener('scroll', function() {
+                  if (!appendedOnce && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5) {
+                    appendedOnce = true;
+                    document.querySelector('#chapter-body').insertAdjacentHTML('beforeend', ${JSONObject.quote(appended)});
+                    document.querySelector('#scroll-spacer').remove();
+                  }
+                }, {passive:true});
+              }, 2500);
+            </script>
+        """
+        val scenario = ActivityScenario.launch<WebViewActivity>(
+            webViewIntent(context, detailUrl, initial.replace("</body>", routeScript + "</body>")),
+        )
+        try {
+            val reader = instrumentation.waitForMonitorWithTimeout(monitor, 35_000)
+            assertNotNull("SPA pushState chapter navigation did not reach Canvas", reader)
+            assertTrue(
+                "SPA chapter content was not retained before Canvas handoff",
+                waitUntil(10_000) { BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl) != null },
+            )
+        } finally {
+            (monitor.lastActivity as? BadcatWapReaderActivity)?.let { activity ->
+                instrumentation.runOnMainSync { activity.finish() }
+            }
+            scenario.close()
+            instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    private fun dynamicallyAppendedChapterHtml(title: String): String {
+        val initial = "<p>初始正文段落。这个段落用于等待动态追加。</p>"
+        val appended = (1..8).joinToString("") { index ->
+            "<p>滚动追加正文标记 $index。页面通过定时 AJAX/DOM 更新追加连续正文段落，用于验证动态快照捕获与顺序合并。</p>"
+        }
+        return """
+            <!doctype html><html><head><meta charset="utf-8"><title>$title</title></head><body>
+              <h1>$title</h1><main><article id="chapter-body">$initial</article></main>
+              <script>
+                setTimeout(function() {
+                  document.querySelector('#chapter-body').insertAdjacentHTML('beforeend', ${JSONObject.quote(appended)});
+                }, 2500);
+              </script>
+            </body></html>
+        """.trimIndent()
+    }
+
+    private fun jsonOnlyChapterHtml(title: String): String {
+        val body = (1..10).joinToString("") { index ->
+            "<p>JSON正文标记 $index。正文通过同源页面发起的 JSON 数据响应返回，不存在可供 XPath 直接提取的正文 DOM。</p>"
+        }
+        return """
+            <!doctype html><html><head><meta charset="utf-8"><title>$title</title></head><body>
+              <h1>$title</h1><main><article id="chapter-body"></article></main>
+              <script>
+                const payload = JSON.stringify({data:{chapterContent:${JSONObject.quote(body)}}});
+                window.fetch = function() {
+                  return Promise.resolve(new Response(payload, {headers:{'content-type':'application/json'}}));
+                };
+                setTimeout(function() { fetch('/api/chapter/3').catch(function(){}); }, 2500);
+              </script>
             </body></html>
         """.trimIndent()
     }
