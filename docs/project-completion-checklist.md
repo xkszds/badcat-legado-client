@@ -1,3 +1,10 @@
+## 2027-01-02｜第二类 #825 最低支持 Android API 提升至29
+
+- 按用户明确要求，`minSdk` 从28提升至29；API28及以下不再属于受支持安装范围，`compileSdk=36`、`targetSdk=36`不变。
+- 第五类 WebView E2E 与第二类 reader instrumentation 矩阵同步为 API29/API35；API29验证最低支持版本，API35验证较新系统。
+- 第二类 stage2 workflow 仍手动触发，本提交没有启动第二层八类验收。
+- 第一层与第五类 E2E 新 SHA 结果待实际 Actions 验证。
+
 ## 2027-01-02｜第二类 #824 API28 TextPaint wordSpacing 兼容修复（实现记录，非验收结论）
 
 - API28 不存在 `TextPaint.wordSpacing` getter/setter；先前 API26 guard 会在 API28 引发 `NoSuchMethodError`。已将生产测量、绘制、高亮、CSS span 和 paint-state 比较统一改为 API29 门槛，API28 使用默认字距，API29+ 保留原生 CSS 字距。

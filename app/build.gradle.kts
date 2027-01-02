@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "app.badcat.client"
-        minSdk = 28
+        minSdk = 29
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 1

@@ -6,4 +6,5 @@
 - 回归：更新 JVM source contract，明确要求 API29 guards；将需要直接访问 `TextPaint.wordSpacing` 的 instrumentation 专项用例限定 API29+，包括 CSS parser、layout mismatch、highlight spacing 与 renderer。API28 的完整 reader/WebView instrumentation不跳过。`minSdk` 和 API28/API35 验证矩阵不变。
 - 文档：同步 quick-start、第五类任务记录、原版净化证据与项目完成清单。
 - 验证：源码改动待新 SHA 第一层及 WebView E2E 实际验证；未宣称 Gradle/JUnit/Instrumentation/API28/API35/CI通过。未修改 workflow、未启动第二层验收、未访问停用服务器/外部站点、未修改原版 APK/DEX/原始数据。
+- 后续第二类 #825 已按用户新决定将 `minSdk` 提升至 API29，并把设备验收矩阵从 API28/API35 改为 API29/API35；本编号中的“API28仍支持”策略已被新决定取代。
 - 下一条第二类专属编号：825。

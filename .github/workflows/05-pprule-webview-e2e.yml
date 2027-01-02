@@ -55,7 +55,7 @@ jobs:
           export PATH="$(dirname "$sdkmanager_path"):$PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sdkmanager --sdk_root="$ANDROID_HOME" --install \
-            "platforms;android-28" "platforms;android-35" "platforms;android-36" \
+            "platforms;android-29" "platforms;android-35" "platforms;android-36" \
             "build-tools;36.0.0"
       - name: Enable KVM for hardware-accelerated emulators
         run: |
@@ -72,10 +72,10 @@ jobs:
           gradle-version: '8.14.4'
       - name: Compile the real-WebView instrumentation test
         run: gradle --no-daemon :app:compileDebugAndroidTestKotlin
-      - name: Run real WebView PPRule E2E on API 28
+      - name: Run real WebView PPRule E2E on API 29
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 28
+          api-level: 29
           emulator-boot-timeout: 900
           disable-linux-hw-accel: false
           pre-emulator-launch-script: |

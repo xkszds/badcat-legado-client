@@ -1,3 +1,13 @@
+# 第五类专属编号 155｜最低支持 API29 与 WebView 验收矩阵同步
+
+- 按用户明确要求，应用 `minSdk` 从 28 提升到 29；API28及以下不再属于受支持安装范围。`compileSdk=36`、`targetSdk=36` 保持不变。
+- 第五类 WebView E2E 设备矩阵同步为 API29 + API35，SDK 安装项移除 android-28 并增加 android-29。API29 验证最低支持系统，API35 验证较新系统。
+- 第二类 reader stage2 workflow 的设备矩阵也同步从 API28/API35 改为 API29/API35；仍保持手动触发，本次不启动第二层验收。
+- 之前 API28 `TextPaint.wordSpacing` 崩溃的处理仍有效：API29+ 原生属性可用；API28 fallback 仅作为防御性代码，不再宣称支持 API28。
+- 新 SHA 自动触发第一层和第五类 E2E，待实际 API29/API35 instrumentation 结果；本记录不提前标记通过。
+
+---
+
 # 第五类专属编号 154｜API28 TextPaint wordSpacing 跨链兼容修复（2027-01-02）
 
 - WebView E2E #22 / 第一层 #674 基于 SHA `7ca2f545830c6492efe94739ab9723eae7478d90` 暴露 reader 契约测试仍要求 API26 wordSpacing 门槛；全局复核发现 HTML 测量、Canvas/highlight 绘制、CSS span 和高亮 paint 状态比较也残留 API26 判断。API28 的 `TextPaint.wordSpacing` 方法不存在，故这些调用会导致运行时方法解析崩溃。
