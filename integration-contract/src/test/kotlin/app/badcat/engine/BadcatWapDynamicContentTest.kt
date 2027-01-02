@@ -64,6 +64,17 @@ class BadcatWapDynamicContentTest {
     }
 
     @Test
+    fun resolvesQueryOnlyJsonTocLinksAgainstTheCurrentDetailPath() {
+        val result = assertIs<EngineResult.Success<BadcatWapPageSnapshot>>(
+            BadcatWapDynamicContent.extractJsonNovelToc(
+                "https://book.example/detail/index",
+                listOf("""{"chapters":[{"chapterName":"第一章 起点","chapterUrl":"?chapter=1"}]}"""),
+            ),
+        ).value
+        assertEquals(listOf("https://book.example/detail/index?chapter=1"), result.chapters.map { it.url })
+    }
+
+    @Test
     fun extractsSameOriginNextPageUrlsFromJsonOnlyResponses() {
         val result = assertIs<EngineResult.Success<List<String>>>(
             BadcatWapDynamicContent.extractJsonNextPageUrls(

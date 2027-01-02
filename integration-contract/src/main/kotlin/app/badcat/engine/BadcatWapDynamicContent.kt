@@ -157,7 +157,7 @@ object BadcatWapDynamicContent {
                         val title = field(row, setOf("chaptertitle", "chaptername", "title", "name")) ?: return@mapNotNull null
                         val href = field(row, setOf("chapterurl", "url", "link", "href")) ?: return@mapNotNull null
                         if (!isLikelyChapterTitle(title)) return@mapNotNull null
-                        val target = runCatching { URI(detailUrl).resolve(URI(href)).normalize().toString() }.getOrNull()
+                        val target = runCatching { resolveRelativeUrl(detailUrl, href)?.normalize()?.toString() }.getOrNull()
                             ?: return@mapNotNull null
                         if (normalizedOrigin(target) != origin || target == detailUrl) return@mapNotNull null
                         BadcatWapChapterLink(0, title, target)
