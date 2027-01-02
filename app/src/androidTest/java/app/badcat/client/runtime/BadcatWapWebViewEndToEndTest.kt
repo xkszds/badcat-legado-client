@@ -3,6 +3,7 @@ package app.badcat.client.runtime
 import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
@@ -177,7 +178,17 @@ class BadcatWapWebViewEndToEndTest {
             val chapterUrl = readerActivity!!.intent
                 .getStringExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL).orEmpty()
             assertTrue("The Canvas handoff must retain a detail/session URL", detailUrl.isNotBlank())
-            assertTrue("The Canvas handoff must retain the live chapter URL", chapterUrl == url)
+            val requestedChapter = Uri.parse(url)
+            val handedOffChapter = Uri.parse(chapterUrl)
+            assertTrue(
+                "The Canvas handoff must retain the HTTPS chapter origin: requested=$url actual=$chapterUrl",
+                requestedChapter.scheme == "https" && handedOffChapter.scheme == "https" &&
+                    requestedChapter.host.equals(handedOffChapter.host, ignoreCase = true),
+            )
+            assertTrue(
+                "The Canvas handoff must retain the same chapter path: requested=$url actual=$chapterUrl",
+                requestedChapter.path == handedOffChapter.path,
+            )
             assertTrue(
                 "The WebView-extracted content must be stored before Canvas handoff completes",
                 waitUntil(15_000) {

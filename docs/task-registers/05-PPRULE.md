@@ -3,7 +3,8 @@
 - 在既有 `BadcatWapWebViewEndToEndTest` 中新增真实公网页面测试，保留原有本地 HTML fixture 回归。测试通过生产 `WebViewActivity` 直接加载两个公开、非 VIP 的 17K 章节页：`https://www.17k.com/chapter/3690410/50802388.html`（《监控里多了一个我》首章）与 `https://www.17k.com/chapter/3690410/50806492.html`（同书最新章）。两页已分别人工打开确认可读正文，均显示独立章节标题/正文及“编辑推荐榜”推荐区。
 - 每页必须由生产 WebView 完成当前页面 DOM 捕获、独立章节识别、正文候选发现、正文净化和 Canvas reader Activity handoff；检查正文长度/标题、拒绝把“编辑推荐榜”混入正文。两页属于同 Host、同作品、不同章节 URL；第二页必须与第一页交叉验证并持久化 verified content XPath。任何网络、DOM、独立章节识别、正文候选、规则持久化或 Canvas handoff 失败均使 instrumentation 失败，不 skip、不降断言。
 - 测试清理本轮 Host 规则与页面会话；不登录、不调用私有 API、不访问停用服务器、不绕过 VIP/付费/验证码。未请求同章分页、未自动遍历作品链接。
-- 本提交只增加真实 live-site instrumentation 与本类别状态记录，不修改生产算法或 workflow。第五类专属 workflow 将按既有 API 28/API 35 矩阵自动运行；运行结果尚未产生，当前站点通过数仍为 0，状态 WAITING。既有本地 fixture E2E 不替代真实站点结果。
+- 首次运行 #53225182518（SHA `177eca79922253d79865edf3b5b1cb45ed8a426e`）：AndroidTest 编译成功；API28 的合成 HTML fixture 测试通过，真实 17K 测试在 Canvas handoff 后的完整 URL 字符串相等断言失败；API35 因 API28 前置失败跳过。该失败没有证明 17K 站点通过，也未到达两章节 XPath 持久化断言。检查发现断言把最终 WebView URL 的查询参数也纳入相等条件；后续修复改为严格比较 HTTPS、Host 与章节 path，并输出请求/交接 URL 便于定位，不忽略跨站或跨章节变化。
+- 本次修复待新 SHA API28/API35 真实执行；站点通过数仍为 0。
 
 ---
 
