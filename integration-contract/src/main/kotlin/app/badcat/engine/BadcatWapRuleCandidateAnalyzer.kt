@@ -75,12 +75,27 @@ object BadcatWapRuleCandidateAnalyzer {
                 segments[0].matches(Regex("""\d{4,12}""")) &&
                 segments[1].matches(Regex("""\d{1,12}\.html"""))
             val pageTitle = parsed.title().trim()
-            val heading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 }
-                ?: pageTitle.takeIf {
-                    numericBookChapterRoute &&
+            // Tingyu uses /info/{bookId}/{chapterIndex}.html for standalone
+            // chapter pages. The numeric route alone is insufficient: the visible
+            // heading and same-book chapter navigation below must also agree.
+            val tingyuNumericChapterRoute = segments.size == 3 &&
+                segments[0].equals("info", ignoreCase = true) &&
+                segments[1].matches(Regex("""\d{1,12}""")) &&
+                segments[2].matches(Regex("""\d{1,12}\.html"""))
+            val visibleHeading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 }
+            val numberedChineseChapter = Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""")
+            val heading = when {
+                tingyuNumericChapterRoute ->
+                    visibleHeading?.takeIf { numberedChineseChapter.containsMatchIn(it) }
+                        ?: pageTitle.takeIf { numberedChineseChapter.containsMatchIn(it) }
+                numericBookChapterRoute ->
+                    visibleHeading?.takeIf {
                         Regex("""^第[0-9零一二三四五六七八九十百千万]+[章节回卷].{0,160}$""").containsMatchIn(it)
-                }
-                ?: return false
+                    } ?: pageTitle.takeIf {
+                        Regex("""^第[0-9零一二三四五六七八九十百千万]+[章节回卷].{0,160}$""").containsMatchIn(it)
+                    }
+                else -> visibleHeading ?: pageTitle.takeIf { it.length in 3..180 }
+            } ?: return false
             val content = discoverContentCandidates(document, 1, coroutineContext)
             if (content !is EngineResult.Success || content.value.isEmpty()) return false
             val novelSlugRoute = segments.size == 2 &&
@@ -170,7 +185,22 @@ object BadcatWapRuleCandidateAnalyzer {
                     targetSegments[3] != segments[3]
             }
             val knowPathsChapter = knowPathsChapterRoute && knowPathsChapterHeading && knowPathsNextChapter
-            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter || knowPathsChapter
+            fun isTingyuSameBookChapterLink(anchor: org.jsoup.nodes.Element): Boolean {
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return false
+                val targetSegments = runCatching {
+                    URI(target).path.orEmpty().split('/').filter(String::isNotBlank)
+                }.getOrNull() ?: return false
+                return targetSegments.size == 3 &&
+                    targetSegments[0].equals("info", ignoreCase = true) &&
+                    targetSegments[1] == segments[1] &&
+                    targetSegments[2].matches(Regex("""\d{1,12}\.html"""))
+            }
+            val tingyuNumberedChapter = tingyuNumericChapterRoute &&
+                Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""").containsMatchIn(heading)
+            val tingyuChapter = tingyuNumberedChapter &&
+                anchors.any { it.text().trim().contains("上一章") && isTingyuSameBookChapterLink(it) } &&
+                anchors.any { it.text().trim().contains("下一章") && isTingyuSameBookChapterLink(it) }
+            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter || knowPathsChapter || tingyuChapter
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -178,7 +208,7 @@ object BadcatWapRuleCandidateAnalyzer {
         }
     }
 
-    /** Extract a book label only from the exact NovelStella-style breadcrumb. */
+    /** Infer a book label from a supported chapter breadcrumb or title prefix. */
     fun inferStandaloneBookName(document: SourceDocument): String? {
         if (document.body.length > MAX_DOCUMENT_CHARS) return null
         val base = runCatching { URI(document.url) }.getOrNull() ?: return null
@@ -190,6 +220,19 @@ object BadcatWapRuleCandidateAnalyzer {
             segments[2].equals("chapters", true)
         ) {
             return parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 2..180 }
+        }
+        if (segments.size == 3 && segments[0].equals("info", true) &&
+            segments[1].matches(Regex("""\d{1,12}""")) &&
+            segments[2].matches(Regex("""\d{1,12}\.html"""))
+        ) {
+            val chapterMarker = Regex("""第[0-9零〇一二三四五六七八九十百千万]+章""")
+            val title = listOf(
+                parsed.selectFirst("h1")?.text()?.trim().orEmpty(),
+                parsed.title().trim(),
+            ).firstOrNull { chapterMarker.containsMatchIn(it) } ?: return null
+            val marker = chapterMarker.find(title) ?: return null
+            return title.substring(0, marker.range.first).trim().trimEnd('_', '-', '|')
+                .takeIf { it.length in 2..180 }
         }
         if (segments.size != 2) return null
         return parsed.select("a[href]").firstNotNullOfOrNull { anchor ->
@@ -216,6 +259,11 @@ object BadcatWapRuleCandidateAnalyzer {
             parts[2].equals("chapters", ignoreCase = true) &&
             parts[1].length in 2..160 && parts[3].length in 2..200
         ) return host + "#content-work:" + parts[1].lowercase()
+        // Tingyu detail and chapter routes share /info/{bookId}/; isolate rules
+        // by the numeric work ID rather than the generic "info" path segment.
+        if (parts.size in 2..3 && parts[0].equals("info", ignoreCase = true) &&
+            parts[1].matches(Regex("""\d{1,12}"""))
+        ) return host + "#content-work:" + parts[1]
         // /novel/chapter is a shared query-parameter chapter endpoint, not a
         // NovelStella-style /novel/{workSlug} route. Keep its generated rule
         // scoped to the host instead of treating "chapter" as a work slug.

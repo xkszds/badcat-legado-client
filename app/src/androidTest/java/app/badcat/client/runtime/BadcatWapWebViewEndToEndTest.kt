@@ -192,19 +192,37 @@ class BadcatWapWebViewEndToEndTest {
 
     @Test
     fun live17kFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
-        verifyLiveNovelSite(
-            siteName = "17K",
-            chapterUrls = listOf(
-                "https://www.17k.com/chapter/3690410/50802388.html",
-                "https://www.17k.com/chapter/3690410/50802389.html",
-                "https://www.17k.com/chapter/3690410/50802392.html",
-                "https://www.17k.com/chapter/3690410/50802394.html",
-                "https://www.17k.com/chapter/3690410/50802396.html",
-            ),
-            expectedTitleFragments = listOf("监控里多了一个我", "少了六十五秒", "程野记得的事", "老魏的日志", "六十四个人"),
-            forbiddenContentFragments = listOf("编辑推荐榜"),
-            allowedHostRedirects = setOf("www.17k.com" to "h5.17k.com"),
-        )
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val detailUrl = "https://www.17k.com/list/3688893.html"
+        val expectedTitles = listOf("第三十一章", "第三十二章", "第三十三章", "第三十四章", "第三十五章")
+        BadcatWapGeneratedRuleStore.clearForTests()
+        BadcatWapPageSessionRegistry.clearForTests()
+        var snapshot: app.badcat.engine.BadcatWapPageSnapshot? = null
+        try {
+            snapshot = openLiveDetailPage(
+                context,
+                detailUrl,
+                allowedHostRedirects = setOf("www.17k.com" to "h5.17k.com"),
+            )
+            val chapters = expectedTitles.map { title ->
+                snapshot!!.chapters.firstOrNull { it.title.contains(title, ignoreCase = true) }
+                    ?: throw AssertionError("17K live TOC did not expose the expected consecutive chapter: $title")
+            }
+            assertEquals("17K TOC must resolve five distinct chapter URLs", 5, chapters.map { it.url }.distinct().size)
+            assertTrue("17K TOC chapter order must be strictly increasing", chapters.zipWithNext().all { (a, b) -> a.index < b.index })
+            verifyLiveNovelSite(
+                siteName = "17K",
+                chapterUrls = chapters.map { it.url },
+                expectedTitleFragments = expectedTitles,
+                forbiddenContentFragments = listOf("编辑推荐榜"),
+                allowedHostRedirects = setOf("www.17k.com" to "h5.17k.com"),
+                preservePageSession = true,
+            )
+        } finally {
+            snapshot?.let { BadcatWapPageSessionRegistry.clear(it.detailUrl) }
+            BadcatWapPageSessionRegistry.clearForTests()
+            BadcatWapGeneratedRuleStore.clearForTests()
+        }
     }
 
     @Test
@@ -255,12 +273,29 @@ class BadcatWapWebViewEndToEndTest {
         )
     }
 
+    @Test
+    fun liveTingyuFiveConsecutiveChaptersLearnAndPersistBeforeCanvasHandoff() {
+        verifyLiveNovelSite(
+            siteName = "听雨中文网",
+            chapterUrls = listOf(
+                "https://www.tingyuzw.com/info/51258/1.html",
+                "https://www.tingyuzw.com/info/51258/2.html",
+                "https://www.tingyuzw.com/info/51258/3.html",
+                "https://www.tingyuzw.com/info/51258/4.html",
+                "https://www.tingyuzw.com/info/51258/5.html",
+            ),
+            expectedTitleFragments = listOf("第2章", "第3章", "第4章", "第5章", "第6章"),
+            forbiddenContentFragments = listOf("转码声明", "猜您还喜欢看", "加入书签", "上一章", "下一章"),
+        )
+    }
+
     private fun verifyLiveNovelSite(
         siteName: String,
         chapterUrls: List<String>,
         expectedTitleFragments: List<String>,
         forbiddenContentFragments: List<String> = emptyList(),
         allowedHostRedirects: Set<Pair<String, String>> = emptySet(),
+        preservePageSession: Boolean = false,
     ) {
         require(chapterUrls.size >= 5 && chapterUrls.size == expectedTitleFragments.size) {
             "$siteName must provide at least five consecutive chapter samples with matching title expectations"
@@ -289,7 +324,7 @@ class BadcatWapWebViewEndToEndTest {
         )
         preferences.edit().also { editor -> cleanupKeys.forEach { key -> editor.remove(key) } }.commit()
         BadcatWapGeneratedRuleStore.clearForTests()
-        BadcatWapPageSessionRegistry.clearForTests()
+        if (!preservePageSession) BadcatWapPageSessionRegistry.clearForTests()
 
         val samples = mutableListOf<Triple<String, ChapterContent, SourceDocument>>()
         var previousVerifiedXPath: String? = null
@@ -386,7 +421,50 @@ class BadcatWapWebViewEndToEndTest {
         } finally {
             preferences.edit().also { editor -> cleanupKeys.forEach { key -> editor.remove(key) } }.commit()
             BadcatWapGeneratedRuleStore.clearForTests()
-            BadcatWapPageSessionRegistry.clearForTests()
+            if (!preservePageSession) BadcatWapPageSessionRegistry.clearForTests()
+        }
+    }
+
+    private fun openLiveDetailPage(
+        context: Context,
+        url: String,
+        allowedHostRedirects: Set<Pair<String, String>> = emptySet(),
+    ): app.badcat.engine.BadcatWapPageSnapshot {
+        val actualUrl = AtomicReference<String?>(null)
+        val scenario = ActivityScenario.launch<WebViewActivity>(
+            Intent(context, WebViewActivity::class.java)
+                .putExtra("url", url)
+                .putExtra("title", "第五类真实小说网站详情页/目录验证"),
+        )
+        try {
+            assertTrue(
+                "The production WebView did not parse at least five chapters from the live 17K detail/TOC page: $url",
+                waitUntil(60_000) {
+                    scenario.onActivity { activity ->
+                        val field = WebViewActivity::class.java.getDeclaredField("currentWebView")
+                        field.isAccessible = true
+                        actualUrl.set((field.get(activity) as WebView).url)
+                    }
+                    val current = actualUrl.get()
+                    current != null &&
+                        (BadcatWapPageSessionRegistry.get(current)?.chapters?.size ?: 0) >= 5
+                },
+            )
+            val snapshot = actualUrl.get()?.let { BadcatWapPageSessionRegistry.get(it) }
+                ?: throw AssertionError("The live 17K detail/TOC snapshot disappeared after parsing")
+            val requested = Uri.parse(url)
+            val actual = Uri.parse(snapshot.detailUrl)
+            val approvedHost = actual.host.equals(requested.host, ignoreCase = true) ||
+                (requested.host.orEmpty().lowercase() to actual.host.orEmpty().lowercase()) in allowedHostRedirects
+            assertTrue(
+                "17K detail-page redirect must preserve HTTPS and path and use only an approved canonical Host: requested=" +
+                    url + " actual=" + snapshot.detailUrl,
+                actual.scheme.equals("https", ignoreCase = true) &&
+                    actual.path == requested.path && actual.query == requested.query && approvedHost,
+            )
+            return snapshot
+        } finally {
+            scenario.close()
         }
     }
 

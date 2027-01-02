@@ -236,8 +236,23 @@ object BadcatWapPageParser {
             Regex("""^(第[0-9零一二三四五六七八九十百千万]+[章节回卷]\s*[^,，|_]{1,80})""")
                 .find(parsed.title().trim())?.groupValues?.getOrNull(1)?.trim()
         } else null
+        val tingyuChapterTitle = if (segments.size == 3 &&
+            segments[0].equals("info", true) &&
+            segments[1].matches(Regex("""\d{1,12}""")) &&
+            segments[2].matches(Regex("""\d{1,12}\.html"""))
+        ) {
+            val titleSource = listOf(
+                parsed.selectFirst("h1")?.text().orEmpty(),
+                parsed.title().orEmpty(),
+            ).firstOrNull { Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""").containsMatchIn(it) }
+            titleSource?.let {
+                Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章(?:[\s　][^,，|_]{1,80})?""")
+                    .find(it)?.value?.trim()
+            }
+        } else null
         val candidates = listOfNotNull(
             knowPathsChapterTitle,
+            tingyuChapterTitle,
             numericBookChapterTitle,
             parsed.selectFirst("h1")?.text()?.trim(),
             parsed.selectFirst("h2")?.text()?.trim(),

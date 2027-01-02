@@ -1,3 +1,15 @@
+- #180 第一层 run 53295935991（SHA aa489a6a9a26664a9babb367ac219305dd9ea129）失败于一条新增回归断言：测试误把作品详情 /novel/example 当作 NovelStella 章节路径；#181 改为实际章节路径 /example/chapter-one，修正测试预期，不改生产逻辑。
+- #180 第五类 run 53295936139：API28 的 7 项 instrumentation 全部通过；API35 的 7 项中 6 项通过（知途、逐浪、好心情、契约测试等），17K 第五章因正文片段包含 Canvas 尚不支持的嵌入控件/不安全链接而被生产安全检查以 UNSUPPORTED_RULE 拒绝，故该样本未持久化规则。不能降低安全门槛或登记该轮 17K 双端通过。
+- #181 将 17K 样本改为从真实详情目录动态选取《仙尊重生我妈卖鱼供我复读》第 31–35 章（书号 3688893），不再硬编码可能含嵌入控件的旧章节；测试先通过生产 WebView 解析详情/目录，再依目录链接打开连续五章。安全拒绝逻辑保持不变。
+## 2027-01-02 | 第五类 #181 扩展听雨中文网数字章节路由覆盖（待 CI）
+
+- 扩展目标从已通过的传统多页面站点继续覆盖另一种目录/章节 URL 组织：听雨中文网使用 /info/{bookId}/{chapterIndex}.html，数字路径本身不作为充分章节证据。
+- 新增保守识别：必须同时满足 info 路由、章节编号标题、同作品上一章/下一章链接和有效正文候选；章节规则按 bookId 隔离，避免所有 /info 页面共用同一规则。章节标题从可见标题或 document.title 提取，作品名从标题章节标记前缀提取。
+- 新增两页分析器回归和五个连续真实章节 WebView → PPRule → Canvas 验证，目标作品《经久》，URL id 1–5 对应第 2–6 章；每章≥1,000 字符、五章≥5,000 字符、标题/排噪/跨页 XPath/持久化标准不变。若实际页面分页或正文不满足门槛，必须据真实 DOM 诊断，不把同章分页算成连续章节。
+- 同时修正 #180 新增的 NovelStella 存储隔离断言：有效章节路由是 /{workSlug}/{chapterSlug}，不是作品详情 /novel/{workSlug}；这是测试样本路径校准，不改变生产逻辑。
+- #180 第一层 run 53295935991 的 integration-contract 回归失败来自上述错误测试 URL 预期；#180 第五类 run 53295936139 API28 仍在执行、API35 pending。#181 新 SHA 将重新触发第一层和第五类 API28/API35；本条不表示听雨或好心情已通过。
+- 不访问停用服务器/私有 API，不绕过登录/VIP/验证码，不启动第二层八类验收，不修改原版 APK/DEX/原始数据。
+
 ## 2027-01-02 | 第五类 #180 修正好心情 query 章节路由的规则存储作用域（待 CI）
 
 - #179 第一层 run 53295116527（SHA eb8ca7195d681ec601d5e1878afd9a1f7512abbf）失败：integration-contract 1416 项中 1 项失败，失败测试为 recognizesGoodMoodArchiveChapterQueryRoutesAndKeepsOneHostLearningScope。

@@ -353,9 +353,65 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertEquals(
             "www.goodmood.asia#content-work:example",
             BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(
-                "https://www.goodmood.asia/novel/example",
+                "https://www.goodmood.asia/example/chapter-one",
             ),
         )
+    }
+
+    @Test
+    fun recognizesTingyuInfoNumericChapterRoutesOnlyWithSameBookNavigation() {
+        fun chapter(index: Int): SourceDocument {
+            val chapterNumber = index + 1
+            val paragraphs = (1..8).joinToString("") {
+                "<p>第${chapterNumber}章 正文段落 $it。少年沿着城市街道继续前进，训练结束后回到场馆，与朋友讨论下一场比赛的安排。这些连续段落用于检验正文容器识别和跨章节 XPath 稳定性。</p>"
+            }
+            return SourceDocument(
+                "https://www.tingyuzw.com/info/51258/$index.html",
+                """
+                <html><head><title>《经久》 第${chapterNumber}章 - 听雨中文网</title></head><body>
+                  <nav>
+                    <a href="/info/51258/${index - 1}.html">上一章</a>
+                    <a href="/info/51258/${index + 1}.html">下一章</a>
+                  </nav>
+                  <h1>《经久》</h1>
+                  <main><article class="chapter-content">$paragraphs</article></main>
+                  <aside>猜您还喜欢看 不得混入正文</aside>
+                </body></html>
+                """.trimIndent(),
+            )
+        }
+        val first = chapter(1)
+        val second = chapter(2)
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
+        assertEquals(
+            "www.tingyuzw.com#content-work:51258",
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url),
+        )
+        assertEquals(
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url),
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(second.url),
+        )
+        assertEquals("《经久》", BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(first))
+        assertEquals("第2章", BadcatWapPageParser.inferStandaloneChapterTitle(first))
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)),
+        ).value)
+        val missingNext = first.copy(body = first.body.replace(
+            "<a href=\"/info/51258/2.html\">下一章</a>", "",
+        ))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(missingNext))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(
+            SourceDocument("https://www.tingyuzw.com/info/51258/", first.body),
+        ))
+        // A same-chapter continuation page must not be mistaken for another chapter.
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(
+            first.copy(url = "https://www.tingyuzw.com/info/51258/1_1.html"),
+        ))
     }
 
     @Test

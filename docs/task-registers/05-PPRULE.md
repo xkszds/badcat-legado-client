@@ -1,3 +1,15 @@
+- #181 扩展听雨中文网 /info/{bookId}/{chapterIndex}.html 数字章节路由：必须同时满足章节编号标题、同作品上一章/下一章链接和正文候选；规则按 bookId 隔离。新增标题/作品名推断、两页分析器回归和五章真实 WebView 测试（《经久》第 2–6 章）。同章分页 URL（如 _1.html）不得被误判为新章节。
+- #180 第一层 run 53295935991（SHA aa489a6a9a26664a9babb367ac219305dd9ea129）失败于一条新增回归断言：测试误把作品详情 /novel/example 当作 NovelStella 章节路径；#181 改为实际章节路径 /example/chapter-one，修正测试预期，不改生产逻辑。
+- #180 第五类 run 53295936139：API28 的 7 项 instrumentation 全部通过；API35 的 7 项中 6 项通过（知途、逐浪、好心情、契约测试等），17K 第五章因正文片段包含 Canvas 尚不支持的嵌入控件/不安全链接而被生产安全检查以 UNSUPPORTED_RULE 拒绝，故该样本未持久化规则。不能降低安全门槛或登记该轮 17K 双端通过。
+- #181 将 17K 样本改为从真实详情目录动态选取《仙尊重生我妈卖鱼供我复读》第 31–35 章（书号 3688893），不再硬编码可能含嵌入控件的旧章节；测试先通过生产 WebView 解析详情/目录，再依目录链接打开连续五章。安全拒绝逻辑保持不变。
+# 第五类专属编号 181｜扩展听雨中文网数字章节路由覆盖（2027-01-02，待 CI）
+
+- 扩展目标：听雨中文网 /info/{bookId}/{chapterIndex}.html 数字章节路由。路由数字不是充分证据，必须同时验证章节编号标题、同作品上一章/下一章链接和有效正文候选。
+- 新增分析器逻辑：同作品章节路由识别、按 bookId 生成规则存储作用域、章节标题/作品名推断；新增两页回归测试及五个连续真实章节 API28/API35 WebView E2E。目标样本《经久》第 2–6 章（路径 index 1–5），保留每章≥1,000、合计≥5,000、排噪、五页 XPath 验证、规则持久化和 Canvas handoff 全部门槛。
+- #180 新增的 NovelStella 存储隔离断言误用了作品详情路径 /novel/example；#181 改为真实章节路径 /example/chapter-one，预期作品 slug example。
+- #180 第一层 run 53295935991 integration-contract 失败待本次校准复验；第五类 run 53295936139 API28 当时仍运行、API35 pending。新 SHA 结果待 CI，不登记听雨/好心情通过。
+- 不访问停用服务器/私有 API，不登录或绕过限制，不启动第二层八类验收，不修改原版 APK/DEX/原始数据。
+
 # 第五类专属编号 180｜修正好心情 query 章节路由的规则存储作用域（2027-01-02，待 CI）
 
 - #179 第一层 run 53295116527（SHA eb8ca7195d681ec601d5e1878afd9a1f7512abbf）失败：integration-contract 1416 项中 1 项失败，失败用例为 recognizesGoodMoodArchiveChapterQueryRoutesAndKeepsOneHostLearningScope。
