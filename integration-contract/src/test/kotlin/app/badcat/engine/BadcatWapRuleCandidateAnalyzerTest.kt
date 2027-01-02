@@ -553,6 +553,26 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun recognizesZhulangNumericChapterFromDocumentTitleAndSameBookNavigation() {
+        val paragraphs = (1..8).joinToString("") {
+            "<p>章节正文段落 $it，人物继续前行并展开新的故事情节，描述山川道路与后续事件。</p>"
+        }
+        val document = SourceDocument(
+            "https://m.zhulang.com/636313/16869.html",
+            """<html><head><title>第1章 涿县之人,穿越之乱世雄风最新章节全文阅读-逐浪手机小说网-手机版</title></head>
+                <body><h2>穿越之乱世雄风 倒序</h2>
+                <nav><a href="/636313/320514.html?">上一章</a><a href="/636313/17521.html?">下一章</a></nav>
+                <div><div><article>$paragraphs</article></div></div></body></html>""",
+        )
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
+        assertEquals("第1章 涿县之人", BadcatWapPageParser.inferStandaloneChapterTitle(document))
+        val withoutNext = document.copy(body = document.body.replace(
+            "<a href=\"/636313/17521.html?\">下一章</a>", "",
+        ))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(withoutNext))
+    }
+
+    @Test
     fun datedWordPressChapterVerificationRequiresMatchingSeriesAndNextChapterRoute() {
         fun page(day: String, slug: String, number: String): SourceDocument {
             val paragraphs = (1..8).joinToString("") { "<p>Meaningful chapter prose paragraph $it follows the story and characters.</p>" }

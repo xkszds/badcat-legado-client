@@ -67,10 +67,22 @@ object BadcatWapRuleCandidateAnalyzer {
             if (parsed.getAllElements().size > MAX_ELEMENTS) return false
             val anchors = parsed.select("a[href]")
             if (anchors.size > MAX_STANDALONE_LINKS) return false
-            val heading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 } ?: return false
+            val segments = base.path.orEmpty().split('/').filter(String::isNotBlank)
+            // Zhulang mobile pages expose the numbered chapter title in <title>;
+            // their visible H2 is only the work title / sort control. Keep this
+            // fallback behind the strict numeric book/chapter route and nav checks.
+            val numericBookChapterRoute = segments.size == 2 &&
+                segments[0].matches(Regex("""\d{4,12}""")) &&
+                segments[1].matches(Regex("""\d{1,12}\.html"""))
+            val pageTitle = parsed.title().trim()
+            val heading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 }
+                ?: pageTitle.takeIf {
+                    numericBookChapterRoute &&
+                        Regex("""^第[0-9零一二三四五六七八九十百千万]+[章节回卷].{0,160}$""").containsMatchIn(it)
+                }
+                ?: return false
             val content = discoverContentCandidates(document, 1, coroutineContext)
             if (content !is EngineResult.Success || content.value.isEmpty()) return false
-            val segments = base.path.orEmpty().split('/').filter(String::isNotBlank)
             val novelSlugRoute = segments.size == 2 &&
                 segments.all { it.length in 2..120 && it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) }
             val bookBreadcrumb = if (novelSlugRoute) anchors.firstOrNull { anchor ->
@@ -113,9 +125,6 @@ object BadcatWapRuleCandidateAnalyzer {
             // Zhulang-style mobile routes use /{bookId}/{chapterId}.html. Require
             // a numbered Chinese chapter heading and both previous/next links to
             // same-book chapter documents; a numeric URL or long body alone is not enough.
-            val numericBookChapterRoute = segments.size == 2 &&
-                segments[0].matches(Regex("""\d{4,12}""")) &&
-                segments[1].matches(Regex("""\d{1,12}\.html"""))
             val numberedChineseChapterTitle = Regex(
                 """^第[0-9零一二三四五六七八九十百千万]+[章节回卷].{0,160}$""",
             ).containsMatchIn(heading)

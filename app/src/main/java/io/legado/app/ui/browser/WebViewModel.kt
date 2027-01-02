@@ -296,6 +296,18 @@ class WebViewModel(application: Application) : BaseViewModel(application) {
                     }
                 }
                 if (storedFragment !is EngineResult.Success && storedRule != null) {
+                    val extractionFailure = storedFragment as? EngineResult.Failure
+                    val candidates = (BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(
+                        document, 5, parseContext,
+                    ) as? EngineResult.Success)?.value.orEmpty()
+                    android.util.Log.w(
+                        "BadcatWapRuleDiag",
+                        "stored-rule-rejected url=$pageUrl xpath=${storedRule.pageRule} " +
+                            "failureCode=${extractionFailure?.code} failureMessage=${extractionFailure?.message.orEmpty()} " +
+                            "candidates=${candidates.joinToString(";") { candidate ->
+                                "${candidate.xpath},text=${candidate.textLength},p=${candidate.paragraphCount},linkRatio=${candidate.linkTextRatio}"
+                            }}",
+                    )
                     BadcatWapGeneratedRuleStore.invalidateVerifiedContentRule(context, pageUrl)
                     storedRule = null
                     storedFragment = null

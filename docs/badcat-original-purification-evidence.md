@@ -1,3 +1,9 @@
+## 2027-01-02 | #177 逐浪标题兼容与 17K 提取失败诊断（待 CI）
+
+- 第五类 run 53281606434（SHA 64d73bd7100af8cae9173e121978bdd18c6fe417）API28/API35 均实际执行，每端 6 项测试中 2 项失败。逐浪页面 readyState=complete，正文候选约 2,433 字符、44 段、链接比例约 0.25%，但页面没有 H1，只有通用作品 H2；章节名在 document.title 的“第1章 涿县之人”前缀中。生产独立章节识别因 H1 强制条件拒绝 handoff。
+- 17K API28 在第 5 章、API35 在第 4 章后已验证 XPath overlay 为空。API35 日志显示原 XPath 对当前 WebView DOM 仍 Success(true)，候选列表仍有同 XPath；stored-rule extraction 失败后 fallback 候选成功提取。仅凭这些信息不能把原因归为 XPath 漂移，#177 增加安全失败原因诊断。
+- 知途 API35 连续五章测试通过；API28 尚需独立核实。三站均未满足 API28/API35 双端完整五章验收，不能登记通过。
+
 ## 2027-01-02 | #176 知途正式章节入口修正与 17K/逐浪失败诊断（待 CI）
 
 #175 第一轮结果：

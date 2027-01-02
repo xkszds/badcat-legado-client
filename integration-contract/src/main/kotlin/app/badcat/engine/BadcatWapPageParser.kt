@@ -229,8 +229,16 @@ object BadcatWapPageParser {
                     .containsMatchIn(it.text().trim())
             }?.text()?.trim()
         } else null
+        val numericBookChapterTitle = if (segments.size == 2 &&
+            segments[0].matches(Regex("""\d{4,12}""")) &&
+            segments[1].matches(Regex("""\d{1,12}\.html"""))
+        ) {
+            Regex("""^(第[0-9零一二三四五六七八九十百千万]+[章节回卷]\s*[^,，|_]{1,80})""")
+                .find(parsed.title().trim())?.groupValues?.getOrNull(1)?.trim()
+        } else null
         val candidates = listOfNotNull(
             knowPathsChapterTitle,
+            numericBookChapterTitle,
             parsed.selectFirst("h1")?.text()?.trim(),
             parsed.selectFirst("h2")?.text()?.trim(),
             parsed.title()?.trim(),
