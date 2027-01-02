@@ -333,6 +333,25 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun recognizesGoodMoodArchiveChapterQueryRoutesAndKeepsOneHostLearningScope() {
+        val chapterUrls = listOf(
+            "https://www.goodmood.asia/novel/chapter?id=165765",
+            "https://www.goodmood.asia/novel/chapter?id=165766",
+            "https://www.goodmood.asia/novel/chapter?id=165779",
+            "https://www.goodmood.asia/novel/chapter?id=165803",
+            "https://www.goodmood.asia/novel/chapter?id=165837",
+        )
+        chapterUrls.forEach { url ->
+            assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url))
+            assertEquals("www.goodmood.asia", BadcatWapRuleCandidateAnalyzer.normalizedHost(url))
+            assertEquals("www.goodmood.asia", BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(url))
+        }
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(
+            "https://www.goodmood.asia/novel?id=22052",
+        ))
+    }
+
+    @Test
     fun doesNotTreatFragmentNavigationAsChapterLinks() {
         val detail = SourceDocument(
             "https://book.example/book/1",

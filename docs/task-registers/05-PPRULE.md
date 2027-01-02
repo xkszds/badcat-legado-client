@@ -1,10 +1,10 @@
-# 第五类专属编号 178｜避免瞬时空 DOM 快照误删已验证正文规则（2027-01-02）
+# 第五类专属编号 179｜增加好心情原创文学五章真实 WebView 验证（2027-01-02，待 CI）
 
-- #177 第一层 run 53284160793 成功；第五类 E2E run 53284160898 API28/API35 均实际执行、instrumentation 编译成功，每端 6 项测试中只有 17K 五章测试失败。
-- API28 17K 第五章页面最终跳转到 h5.17k.com，但等待 90 秒后仍是 readyState=loading、title 为空、bodyTextLength=0、htmlLength=424；现有日志不足以确认是上游站点/网络还是 WebView 生命周期问题。逐浪与知途两端五章测试通过。
-- API35 逐浪与知途五章测试通过。17K 第三章失败前，生产日志为 storedRule XPath 已存在，但本次生产捕获快照的验证/提取结果为空（failureCode=null，候选为空）；随后无条件 invalidate。约 2.4 秒后的独立测试 DOM 快照中，相同 XPath 通过单页安全验证，候选长度 2,152 字符、67 段、链接比例 0。证据指向瞬时/不完整 DOM 快照导致已验证 overlay 被误删，而非 XPath 在后续完整 DOM 上失效。
-- #178 修改为：只有 extractSafeNovelContentHtml 明确返回 UNSUPPORTED_RULE 时才删除已验证规则；空匹配/空片段/非明确安全拒绝不删除旧规则，当前页仍继续候选学习。后续新规则覆盖仍必须通过原有双页、不同 URL、同 Host、正文质量与噪声排除验证。
-- 新增生产源码契约回归，锁定“瞬时空 DOM 不删除旧规则”与“明确安全拒绝才失效”分支。未降低任何五章验收阈值。#178 新 SHA 的第一层与 API28/API35 真实 WebView 结果待 Actions 验证；第二层八类验收不启动。
+- #178 已通过：第一层 run 53291781479 对应 SHA a608d709de0a6e2e9b06221c977cc04b4bec6fe6，完整 job success；第五类 run 53291781505 的 API28/API35 两个 emulator step 均实际执行成功，每端 6 项测试、0 failures、0 skipped。
+- #178 三个真实网站均达到双 API 连续五章门槛：17K、知途、逐浪。API35 日志显示第五章一次生产捕获快照中 stored XPath 暂未匹配（空快照、无明确安全拒绝），但 overlay 没有被删除；稍后的完整 DOM 中相同 XPath 通过检查，五章总体验收成功。
+- 新增站点为好心情原创文学当前只读历史档案《边陲野村》。目录页面明确列出连续第一至第五章；章节 URL 为 https://www.goodmood.asia/novel/chapter?id=165765、165766、165779、165803、165837。网页预检已打开首章，确认标题、长正文、上一章/下一章导航；其余四个 ID 来自同一作品目录的明确章节链接。该站是历史档案，不表述为当前活跃连载平台。
+- 新增独立 Android instrumentation 测试，五页均通过生产 WebView → PPRule 正文提取 → Canvas handoff；要求每章≥1,000 字符、五章合计≥5,000 字符、章节标题匹配、排除档案号/责任编辑/返回目录噪声、同 Host 不同章节 URL、规则持久化和首章 XPath 五页跨页验证。新增 integration-contract 回归验证该站 /novel/chapter?id= 显式章节路由和 Host 级规则学习作用域。
+- 本记录仅为测试样本和回归新增，不代表好心情站通过。新 SHA 第一层与第五类 API28/API35 结果待 Actions 实际验证；不跳过/放宽任何断言。第二层八类验收不启动；不访问停用服务器/私有 API，不登录或绕过限制，不修改原版 APK/DEX/原始数据。
 
 ## #177 | 逐浪标题识别修复与 17K 已验证规则提取诊断
 

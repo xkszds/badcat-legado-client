@@ -239,6 +239,22 @@ class BadcatWapWebViewEndToEndTest {
         )
     }
 
+    @Test
+    fun liveGoodMoodFiveConsecutiveArchivedChaptersLearnAndPersistBeforeCanvasHandoff() {
+        verifyLiveNovelSite(
+            siteName = "好心情原创文学",
+            chapterUrls = listOf(
+                "https://www.goodmood.asia/novel/chapter?id=165765",
+                "https://www.goodmood.asia/novel/chapter?id=165766",
+                "https://www.goodmood.asia/novel/chapter?id=165779",
+                "https://www.goodmood.asia/novel/chapter?id=165803",
+                "https://www.goodmood.asia/novel/chapter?id=165837",
+            ),
+            expectedTitleFragments = listOf("第一章", "第二章", "第三章", "第四章", "第五章"),
+            forbiddenContentFragments = listOf("旧站档案号", "责任编辑", "返回章节目录", "返回目录"),
+        )
+    }
+
     private fun verifyLiveNovelSite(
         siteName: String,
         chapterUrls: List<String>,
