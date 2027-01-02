@@ -1,3 +1,13 @@
+# 第五类当前验证状态（2027-01-02）
+
+- 第五类 #164 已复查既有 20 个主要站 + 5 个小型/独立中文小说站：14 站返回某种首页文本，11 站本轮无可读文本/访问失败；其中番茄 JS 壳、SFACG 加载壳、笔趣阁456英文跳转均不算中文小说正文结构通过。
+- 对纵横、七猫、17K、逐浪、溪马、吾爱字书、好心情、听雨、知途等继续检查作品/目录/章节页。发现溪马同章 1/3 分页、听雨章节 1/2 分页，以及七猫末章后的推荐正文混入风险；纵横抽样章节受 VIP/登录墙限制。
+- 本轮仍只是外部公开页面结构预检。网页文本不是 Android WebView 原始 DOM；没有在 App 内执行分析器、生成/持久化规则或检查 Canvas 正文，App 级站点通过数仍为 0。既有 WebView E2E #25 API28/API35 通过的是本地合成 HTML fixture，不代表公开站点通过。
+- 当前 main `382c96a4177662aa0e7c676a8068b381474dfd4e`：第一层 #678 成功；WebView E2E #25 在前一生产代码 SHA `83a0e94029f31bba9d328ee86039174e5d6c8c61` 的 API28/API35 均成功。当前 SHA 尚无新的 APK Debug Build 成功结果。
+- 不访问停用服务器/小说站点私有 API，不登录或绕过 VIP/付费/验证码，不恢复自动网站探索器。
+
+---
+
 - 第一层 #677（SHA `83a0e94029f31bba9d328ee86039174e5d6c8c61`）1883 项 JVM 测试中 1 项失败：`LegadoPageReaderViewContractTest.nativeReaderConsumesMeasuredPagesAndOwnsPageNavigationAndImageLifecycle` 第127行仍断言 reader `TextPaint.wordSpacing` 使用 API26 门槛，与 #824 已修正的 API29 生产门槛冲突；生产代码在 API28 不访问该属性。已将过期源码契约断言更新为 API29，等待新 SHA 第一层复测。第五类 WebView E2E #25 已通过 KVM、instrumentation 编译，API28真实 WebView 测试仍运行；Android debug build #6036 仍运行。
 - 第二类 #825：用户撤回最低 API 提升决定，minSdk 恢复为 28；第五类 WebView E2E 与第二类 reader instrumentation 设备矩阵恢复为 API 28 + API 35。compileSdk / targetSdk 保持 36。
 - 第二类 #824 / 第五类 #153 修复 `TextPaint.wordSpacing` API 可用性：原生属性从 API29 起提供；API29+ 才可访问该属性；API28 使用默认字距且不得调用 getter/setter。
