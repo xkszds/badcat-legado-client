@@ -210,7 +210,11 @@ class BadcatWapPageParserTest {
             """<a class="next-page" href="?page=2">下一页</a>""",
         )
         val config = config().copy(
-            contentRule = BadcatPpRule(0, """href=["']([^"']+)["']"""),
+            contentRule = BadcatPpRule(
+                ruleTypeValue = 0,
+                pageRule = "",
+                nextPageRule = """href=["']([^"']+)["']""",
+            ),
         )
         val result = assertIs<EngineResult.Success<List<String>>>(
             BadcatWapPageParser.extractNovelNextPageUrls(document, config),

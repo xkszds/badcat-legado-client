@@ -227,6 +227,18 @@ object BadcatWapDynamicContent {
         return EngineResult.Success(results.toList())
     }
 
+    /**
+     * Validates a continuation URL before the WebView follows it. A continuation
+     * must stay on the same HTTP(S) origin and preserve chapter identity; only
+     * an explicit pagination query parameter or numeric page suffix may vary.
+     */
+    fun isSameOriginSameChapterPage(currentUrl: String, nextUrl: String): Boolean =
+        isSafeHttpUrl(currentUrl) &&
+            isSafeHttpUrl(nextUrl) &&
+            normalizedOrigin(currentUrl) == normalizedOrigin(nextUrl) &&
+            currentUrl != nextUrl &&
+            isLikelySameChapterPageUrl(currentUrl, nextUrl)
+
     fun mergeChapterPages(chapterUrl: String, pages: List<ChapterPage>): EngineResult<ChapterPage> {
         if (!isSafeHttpUrl(chapterUrl) || pages.isEmpty() || pages.size > MAX_CHAPTER_PAGES) {
             return EngineResult.Failure(

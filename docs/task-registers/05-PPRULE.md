@@ -1,3 +1,9 @@
+# 第五类专属编号 193｜修复 JSON 目录回归、RE 分页夹具及 WebView 续页策略引用（2027-01-03，待 CI）
+
+- 第一层 run 53331553697（SHA f41e683e275a41e44fa2e4361ed190dc68d925af）1437 项中 2 项失败。JSON TOC 回归只提供章节列表却未提供 bookName/fallbackBookName，生产解析器按契约拒绝缺少作品身份的目录；修正 fixture 增加 bookName。RE 分页回归把表达式误写入 pageRule，而生产适配器读取 nextPageRule；修正 fixture 使用 nextPageRule，保留实际 RE 提取断言。
+- WebView E2E 编译日志发现 BadcatWapChapterUrlPolicy 未定义。将同源且同章续页 URL 校验收敛到 integration-contract 的 BadcatWapDynamicContent.isSameOriginSameChapterPage，并由生产 WebView 调用；继续拒绝跨 origin、跨章节路径和章节身份 query 变化。
+- 旧 SHA 0c7b335119ba56b2aee8dfa7f991cdd7ed46593e 的 E2E 编译失败不是最新 SHA 的通过/失败证据；本次修复提交后重新核对同 SHA 第一层与 API28/API35 E2E。未降低断言、未跳过测试。
+
 # 第五类专属编号 192｜校准 JSON query 章节身份变化回归样本（2027-01-03，待 CI）
 
 - #191 修正新增回归样本：将跨章节 query 变化样本放入已识别的 JSON nextUrl 字段，确保测试实际覆盖 query-only 章节身份变化，而不是落入未知字段后被解析器自然忽略。

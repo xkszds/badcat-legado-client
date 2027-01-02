@@ -991,7 +991,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             val next = content.nextPageUrls.firstOrNull { it !in wapPaginationVisited }
             if (next != null) {
                 if (wapPaginationPages.size >= MAX_BADCAT_WAP_CHAPTER_PAGES ||
-                    !BadcatWapChapterUrlPolicy.isSameOriginPage(next, chapterUrl)
+                    !BadcatWapDynamicContent.isSameOriginSameChapterPage(chapterUrl, next)
                 ) {
                     clearBadcatWapPagination()
                     binding.titleBar.subtitle = "同章分页超过安全边界或跨越章节来源，未交接阅读器"
