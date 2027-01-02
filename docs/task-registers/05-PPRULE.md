@@ -1,3 +1,7 @@
+# 第五类专属编号 192｜校准 JSON query 章节身份变化回归样本（2027-01-03，待 CI）
+
+- #191 修正新增回归样本：将跨章节 query 变化样本放入已识别的 JSON nextUrl 字段，确保测试实际覆盖 query-only 章节身份变化，而不是落入未知字段后被解析器自然忽略。
+
 # 第五类专属编号 191｜约束 query 分页不得更改章节身份参数（2027-01-03，待 CI）
 
 - #190 再次收紧 query 路由边界：仅比较 path 不足以区分 /read?id=1 与 /read?id=2 两个章节。现在同章续页必须保持路径身份，并且 query 只能不变或仅改变一个明确分页参数（page/p/pageno/pagenum/pageindex/chapterpage/cp）；章节 ID 等其他 query 变化会拒绝。新增结构化正文与 XPath 回归，覆盖相同路径但章节 ID 改变的情况。

@@ -79,7 +79,7 @@ class BadcatWapDynamicContentTest {
         val result = assertIs<EngineResult.Success<List<String>>>(
             BadcatWapDynamicContent.extractJsonNextPageUrls(
                 "https://book.example/chapter/1",
-                listOf("""{"data":{"nextPageUrl":"?page=2","nextChapterUrl":"/chapter/2","nextUrl":"/chapter/3","nextPageUrl2":"?id=2"}}"""),
+                listOf("""{"data":{"nextPageUrl":"?page=2","nextChapterUrl":"/chapter/2","nextUrl":"?id=2"}}"""),
             ),
         ).value
         assertEquals(listOf("https://book.example/chapter/1?page=2"), result)
