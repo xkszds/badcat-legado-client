@@ -79,7 +79,7 @@ class BadcatWapDynamicContentTest {
         val result = assertIs<EngineResult.Success<List<String>>>(
             BadcatWapDynamicContent.extractJsonNextPageUrls(
                 "https://book.example/chapter/1",
-                listOf("""{"data":{"nextPageUrl":"?page=2","nextChapterUrl":"/chapter/2","nextUrl":"/chapter/3"}}"""),
+                listOf("""{"data":{"nextPageUrl":"?page=2","nextChapterUrl":"/chapter/2","nextUrl":"/chapter/3","nextPageUrl2":"?id=2"}}"""),
             ),
         ).value
         assertEquals(listOf("https://book.example/chapter/1?page=2"), result)
@@ -155,6 +155,18 @@ class BadcatWapDynamicContentTest {
         assertEquals("第一段。\n重复段。\n\n最后一段。", merged.text)
         assertTrue(!merged.imageAnchorsComplete)
         assertTrue(merged.imageAnchors.isEmpty())
+    }
+
+    @Test
+    fun rejectsSamePathQueryChangesThatReplaceChapterIdentity() {
+        val result = BadcatWapDynamicContent.mergeChapterContentPages(
+            "https://book.example/read?id=1",
+            listOf(
+                "https://book.example/read?id=1" to ChapterContent("网页章节", "第一章正文。"),
+                "https://book.example/read?id=2" to ChapterContent("网页章节", "第二章正文。"),
+            ),
+        )
+        assertIs<EngineResult.Failure>(result)
     }
 
     @Test

@@ -389,9 +389,20 @@ object BadcatWapPageParser {
     private fun isLikelySameChapterPageUrl(currentUrl: String, nextUrl: String): Boolean = runCatching {
         val current = URI(currentUrl).normalize()
         val next = URI(nextUrl).normalize()
-        if (current.path == next.path) return true
         val pageSuffix = Regex("""(?i)(?:[_-](?:page)?\d+)(?=\.[^/]+$|$)""")
-        pageSuffix.replace(current.path.orEmpty(), "") == pageSuffix.replace(next.path.orEmpty(), "")
+        val samePathIdentity = current.path == next.path ||
+            pageSuffix.replace(current.path.orEmpty(), "") == pageSuffix.replace(next.path.orEmpty(), "")
+        if (!samePathIdentity) return false
+        val paginationKeys = setOf("page", "p", "pageno", "pagenum", "pageindex", "chapterpage", "cp")
+        fun queryParameters(uri: URI): Map<String, List<String>> =
+            uri.rawQuery.orEmpty().takeIf(String::isNotBlank)?.split("&")
+                ?.map { it.substringBefore("=").lowercase() to it.substringAfter("=", "") }
+                ?.groupBy({ it.first }, { it.second })
+                .orEmpty()
+        val currentQuery = queryParameters(current)
+        val nextQuery = queryParameters(next)
+        val changedKeys = (currentQuery.keys + nextQuery.keys).filter { currentQuery[it] != nextQuery[it] }
+        changedKeys.isEmpty() || (changedKeys.size == 1 && changedKeys.single() in paginationKeys)
     }.getOrDefault(false)
 
     fun parsePage(

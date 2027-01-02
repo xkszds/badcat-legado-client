@@ -189,6 +189,21 @@ class BadcatWapPageParserTest {
     }
 
     @Test
+    fun queryOnlyPaginationMustNotChangeChapterIdentityParameter() {
+        val document = SourceDocument(
+            "https://book.example/read?id=1",
+            """<a class="next-page" href="?id=2">下一页</a>""",
+        )
+        val config = config().copy(
+            contentRule = config().contentRule?.copy(nextPageRule = "//a[@class='next-page']"),
+        )
+        val result = assertIs<EngineResult.Success<List<String>>>(
+            BadcatWapPageParser.extractNovelNextPageUrls(document, config),
+        )
+        assertEquals(emptyList(), result.value)
+    }
+
+    @Test
     fun extractsRegexDefinedSameChapterPaginationUrl() {
         val document = SourceDocument(
             "https://book.example/chapter/9",
