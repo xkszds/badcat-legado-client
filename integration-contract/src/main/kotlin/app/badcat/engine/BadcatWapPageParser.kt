@@ -236,6 +236,23 @@ object BadcatWapPageParser {
             Regex("""^(第[0-9零一二三四五六七八九十百千万]+[章节回卷]\s*[^,，|_]{1,80})""")
                 .find(parsed.title().trim())?.groupValues?.getOrNull(1)?.trim()
         } else null
+        val opaqueSlugChapterTitle = if (segments.size == 2 &&
+            segments[0].matches(Regex("""[a-z0-9-]{2,120}""", RegexOption.IGNORE_CASE)) &&
+            segments[1].matches(Regex("""[a-z0-9]{6,24}\.html""", RegexOption.IGNORE_CASE))
+        ) {
+            val chapterMarker = Regex("""第[0-9零〇一二三四五六七八九十百千万]+章""")
+            val source = listOf(parsed.selectFirst("h1")?.text().orEmpty(), parsed.title().orEmpty())
+                .firstOrNull { chapterMarker.containsMatchIn(it) }
+            source?.let {
+                val marker = chapterMarker.find(it) ?: return@let null
+                it.substring(marker.range.first)
+                    .substringBefore("（第")
+                    .substringBefore("(第")
+                    .substringBefore("_")
+                    .trim()
+                    .takeIf { title -> title.length in 2..120 }
+            }
+        } else null
         val tingyuChapterTitle = if (segments.size == 3 &&
             segments[0].equals("info", true) &&
             segments[1].matches(Regex("""\d{1,12}""")) &&
@@ -257,6 +274,7 @@ object BadcatWapPageParser {
         val candidates = listOfNotNull(
             knowPathsChapterTitle,
             tingyuChapterTitle,
+            opaqueSlugChapterTitle,
             numericBookChapterTitle,
             parsed.selectFirst("h1")?.text()?.trim(),
             parsed.selectFirst("h2")?.text()?.trim(),

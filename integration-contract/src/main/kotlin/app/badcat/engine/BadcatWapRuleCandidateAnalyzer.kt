@@ -82,10 +82,17 @@ object BadcatWapRuleCandidateAnalyzer {
                 segments[0].equals("info", ignoreCase = true) &&
                 segments[1].matches(Regex("""\d{1,12}""")) &&
                 segments[2].matches(Regex("""\d{1,12}\.html"""))
+            // 猫扑中文 opaque chapter IDs require a numbered heading and same-work navigation.
+            val opaqueSlugChapterRoute = segments.size == 2 &&
+                segments[0].matches(Regex("""[a-z0-9-]{2,120}""", RegexOption.IGNORE_CASE)) &&
+                segments[1].matches(Regex("""[a-z0-9]{6,24}\.html""", RegexOption.IGNORE_CASE))
             val visibleHeading = parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 3..180 }
             val numberedChineseChapter = Regex("""第[0-9零〇一二两三四五六七八九十百千万]+章""")
             val heading = when {
                 tingyuNumericChapterRoute ->
+                    visibleHeading?.takeIf { numberedChineseChapter.containsMatchIn(it) }
+                        ?: pageTitle.takeIf { numberedChineseChapter.containsMatchIn(it) }
+                opaqueSlugChapterRoute ->
                     visibleHeading?.takeIf { numberedChineseChapter.containsMatchIn(it) }
                         ?: pageTitle.takeIf { numberedChineseChapter.containsMatchIn(it) }
                 numericBookChapterRoute ->
@@ -200,7 +207,21 @@ object BadcatWapRuleCandidateAnalyzer {
             val tingyuChapter = tingyuNumberedChapter &&
                 anchors.any { it.text().trim().contains("上一章") && isTingyuSameBookChapterLink(it) } &&
                 anchors.any { it.text().trim().contains("下一章") && isTingyuSameBookChapterLink(it) }
-            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter || knowPathsChapter || tingyuChapter
+            fun isSameOpaqueSlugChapterLink(anchor: org.jsoup.nodes.Element): Boolean {
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return false
+                if (target == document.url) return false
+                val targetSegments = runCatching {
+                    URI(target).path.orEmpty().split('/').filter(String::isNotBlank)
+                }.getOrNull() ?: return false
+                return targetSegments.size == 2 &&
+                    targetSegments[0].equals(segments[0], ignoreCase = true) &&
+                    targetSegments[1].matches(Regex("""[a-z0-9]{6,24}\.html""", RegexOption.IGNORE_CASE))
+            }
+            val opaqueSlugChapter = opaqueSlugChapterRoute &&
+                numberedChineseChapter.containsMatchIn(heading) &&
+                anchors.any { it.text().trim().contains("上一章") && isSameOpaqueSlugChapterLink(it) } &&
+                anchors.any { it.text().trim().contains("下一章") && isSameOpaqueSlugChapterLink(it) }
+            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter || knowPathsChapter || tingyuChapter || opaqueSlugChapter
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -233,6 +254,21 @@ object BadcatWapRuleCandidateAnalyzer {
             val marker = chapterMarker.find(title) ?: return null
             return title.substring(0, marker.range.first).trim().trimEnd('_', '-', '|')
                 .takeIf { it.length in 2..180 }
+        }
+        if (segments.size == 2 &&
+            segments[0].matches(Regex("""[a-z0-9-]{2,120}""", RegexOption.IGNORE_CASE)) &&
+            segments[1].matches(Regex("""[a-z0-9]{6,24}\.html""", RegexOption.IGNORE_CASE))
+        ) {
+            return parsed.select("a[href]").firstNotNullOfOrNull { anchor ->
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@firstNotNullOfOrNull null
+                val targetSegments = runCatching {
+                    URI(target).path.orEmpty().split('/').filter(String::isNotBlank)
+                }.getOrNull() ?: return@firstNotNullOfOrNull null
+                anchor.text().trim().takeIf {
+                    targetSegments.size == 1 && targetSegments[0].equals(segments[0], ignoreCase = true) &&
+                        it.length in 2..180
+                }
+            }
         }
         if (segments.size != 2) return null
         return parsed.select("a[href]").firstNotNullOfOrNull { anchor ->
@@ -270,6 +306,11 @@ object BadcatWapRuleCandidateAnalyzer {
         if (parts.size == 2 && parts[0].equals("novel", ignoreCase = true) &&
             parts[1].equals("chapter", ignoreCase = true)
         ) return host
+        // Opaque chapter IDs are scoped to their work slug, not the whole Host.
+        if (parts.size == 2 &&
+            parts[0].matches(Regex("""[a-z0-9-]{2,120}""", RegexOption.IGNORE_CASE)) &&
+            parts[1].matches(Regex("""[a-z0-9]{6,24}\.html""", RegexOption.IGNORE_CASE))
+        ) return "$host#content-work:${parts[0].lowercase()}"
         if (parts.size == 2 && parts.all { it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) })
             return "$host#content-work:${parts[0].lowercase()}"
         val dated = parts.size == 4 && parts[0].matches(Regex("\\d{4}")) &&

@@ -193,8 +193,8 @@ class BadcatWapWebViewEndToEndTest {
     @Test
     fun live17kFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val detailUrl = "https://www.17k.com/list/3688893.html"
-        val expectedTitles = listOf("第三十一章", "第三十二章", "第三十三章", "第三十四章", "第三十五章")
+        val detailUrl = "https://www.17k.com/list/3092767.html"
+        val expectedTitles = listOf("第一章 相遇", "第二章 愤怒", "第三章 倒霉", "第四章 惊艳", "第五章 女强人")
         BadcatWapGeneratedRuleStore.clearForTests()
         BadcatWapPageSessionRegistry.clearForTests()
         var snapshot: app.badcat.engine.BadcatWapPageSnapshot? = null
@@ -274,18 +274,24 @@ class BadcatWapWebViewEndToEndTest {
     }
 
     @Test
-    fun liveTingyuFiveConsecutiveChaptersLearnAndPersistBeforeCanvasHandoff() {
+    fun liveMpzwFiveConsecutiveOpaqueSlugChaptersLearnAndPersistBeforeCanvasHandoff() {
         verifyLiveNovelSite(
-            siteName = "听雨中文网",
+            siteName = "猫扑中文",
             chapterUrls = listOf(
-                "https://www.tingyuzw.com/info/51258/1.html",
-                "https://www.tingyuzw.com/info/51258/2.html",
-                "https://www.tingyuzw.com/info/51258/3.html",
-                "https://www.tingyuzw.com/info/51258/4.html",
-                "https://www.tingyuzw.com/info/51258/5.html",
+                "https://www.mpzw.la/zzfunb/hpbhwqpv.html",
+                "https://www.mpzw.la/zzfunb/hpbhwqqm.html",
+                "https://www.mpzw.la/zzfunb/hpbhpgmg.html",
+                "https://www.mpzw.la/zzfunb/hpbhpgap.html",
+                "https://www.mpzw.la/zzfunb/hpbhpgqb.html",
             ),
-            expectedTitleFragments = listOf("第2章", "第3章", "第4章", "第5章", "第6章"),
-            forbiddenContentFragments = listOf("转码声明", "猜您还喜欢看", "加入书签", "上一章", "下一章"),
+            expectedTitleFragments = listOf(
+                "第二章 完备的队伍",
+                "第三章 雪山凶宅",
+                "第四章 财宝与蛇",
+                "第五章 李先生",
+                "第六章 进退之间",
+            ),
+            forbiddenContentFragments = listOf("本月排行榜", "本周收藏榜", "热门小说推荐", "最新更新"),
         )
     }
 

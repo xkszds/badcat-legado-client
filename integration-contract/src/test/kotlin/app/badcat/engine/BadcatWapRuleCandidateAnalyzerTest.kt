@@ -333,6 +333,75 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun recognizesMpzwOpaqueSlugChapterRoutesOnlyWithSameWorkNavigation() {
+        fun page(url: String, title: String, previous: String, next: String): SourceDocument {
+            val paragraphs = (1..10).joinToString("") {
+                "<p>$title 正文段落 $it。寻宝人沿着山路继续寻找线索，远处的雪峰逐渐被晨光照亮，队伍开始重新整理装备并讨论下一步计划。这段连续正文用于验证跨章节内容容器保持稳定。</p>"
+            }
+            return SourceDocument(
+                url,
+                """
+                <html><head><title>寻宝师_ $title _猫扑中文</title></head><body>
+                  <nav>
+                    <a href="/zzfunb/">寻宝师</a>
+                    <a href="$previous">上一章</a>
+                    <a href="$next">下一章</a>
+                  </nav>
+                  <h1>$title（第1页）</h1>
+                  <main><article id="chapter-content">$paragraphs</article></main>
+                  <aside class="recommend">本月排行榜 热门小说推荐 不得混入正文</aside>
+                </body></html>
+                """.trimIndent(),
+            )
+        }
+        val first = page(
+            "https://www.mpzw.la/zzfunb/hpbhwqpv.html",
+            "第二章 完备的队伍",
+            "/zzfunb/hpbhwqpa.html",
+            "/zzfunb/hpbhwqqm.html",
+        )
+        val second = page(
+            "https://www.mpzw.la/zzfunb/hpbhwqqm.html",
+            "第三章 雪山凶宅",
+            "/zzfunb/hpbhwqpv.html",
+            "/zzfunb/hpbhpgmg.html",
+        )
+
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
+        assertEquals(
+            "www.mpzw.la#content-work:zzfunb",
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url),
+        )
+        assertEquals(
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url),
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(second.url),
+        )
+        assertEquals("寻宝师", BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(first))
+        assertEquals("第二章 完备的队伍", BadcatWapPageParser.inferStandaloneChapterTitle(first))
+
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)),
+        ).value)
+
+        val missingNext = first.copy(body = first.body.replace(
+            "<a href=\"/zzfunb/hpbhwqqm.html\">下一章</a>", "",
+        ))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(missingNext))
+        val crossWorkNext = first.copy(body = first.body.replace(
+            "/zzfunb/hpbhwqqm.html", "/otherwork/hpbhwqqm.html",
+        ))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(crossWorkNext))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(
+            SourceDocument("https://www.mpzw.la/zzfunb/", first.body),
+        ))
+    }
+
+    @Test
     fun recognizesGoodMoodArchiveChapterQueryRoutesAndKeepsOneHostLearningScope() {
         val chapterUrls = listOf(
             "https://www.goodmood.asia/novel/chapter?id=165765",
@@ -412,6 +481,24 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(
             first.copy(url = "https://www.tingyuzw.com/info/51258/1_1.html"),
         ))
+        // The live site labels the continuation link "下一页", not "下一章".
+        // A first page of a split chapter must not be promoted to a standalone chapter.
+        val paginatedFirstPage = SourceDocument(
+            "https://www.tingyuzw.com/info/51258/2.html",
+            """
+            <html><head><title>《经久》作者：静水边_第3章在线无广告版阅读-听雨中文网</title></head>
+            <body>
+              <h1>《经久》作者：静水边 第3章(1/2)</h1>
+              <nav>
+                <a href="/info/51258/1.html">上一章</a>
+                <a href="/info/51258/2_1.html">下一页</a>
+                <a href="/info/51258/2_1.html">本章未完，点击下一页继续阅读</a>
+              </nav>
+              <main><article class="chapter-content">PLACEHOLDER</article></main>
+            </body></html>
+            """.replace("PLACEHOLDER", (1..8).joinToString("") { "<p>第3章分段正文 $it。这里是连续章节中的同一章第一页。</p>" }).trimIndent(),
+        )
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(paginatedFirstPage))
     }
 
     @Test
