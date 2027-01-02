@@ -175,18 +175,18 @@ class BadcatWapWebViewEndToEndTest {
 
     @Test
     fun queryRoutedChapterHandoffMustPreserveTheSelectedChapter() {
-        val requested = Uri.parse("https://stories.knowpaths.com/read/?chapter=85&story=75")
+        val requested = Uri.parse("https://www.knowpaths.com/works/book/chapters/chapter-85/?chapter=85&story=75")
         assertTrue(isExpectedChapterHandoff(
             requested,
-            Uri.parse("https://stories.knowpaths.com/read/?chapter=85&story=75"),
+            Uri.parse("https://www.knowpaths.com/works/book/chapters/chapter-85/?chapter=85&story=75"),
         ))
         assertFalse(isExpectedChapterHandoff(
             requested,
-            Uri.parse("https://stories.knowpaths.com/read/?chapter=86&story=75"),
+            Uri.parse("https://www.knowpaths.com/works/book/chapters/chapter-85/?chapter=86&story=75"),
         ))
         assertFalse(isExpectedChapterHandoff(
             requested,
-            Uri.parse("https://other.example/read/?chapter=85&story=75"),
+            Uri.parse("https://other.example/works/book/chapters/chapter-85/?chapter=85&story=75"),
         ))
     }
 
@@ -211,9 +211,15 @@ class BadcatWapWebViewEndToEndTest {
     fun liveKnowPathsFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
         verifyLiveNovelSite(
             siteName = "知途",
-            chapterUrls = (85..89).map { "https://stories.knowpaths.com/read/?chapter=$it&story=75" },
-            expectedTitleFragments = listOf("", "", "", "", ""),
-            forbiddenContentFragments = listOf("WHAT WOULD YOU LIKE NEXT", "读者下一步"),
+            chapterUrls = listOf(
+                "https://www.knowpaths.com/works/%E8%8B%8D%E5%B1%B1%E8%A1%80%E8%84%89/chapters/%E7%AC%AC%E4%B8%80%E7%AB%A0%E3%80%80%E5%8D%97%E8%AF%8F%E6%9C%80%E5%90%8E%E7%9A%84%E9%9B%AA/",
+                "https://www.knowpaths.com/works/%E8%8B%8D%E5%B1%B1%E8%A1%80%E8%84%89/chapters/%E7%AC%AC%E4%BA%8C%E7%AB%A0%E3%80%80%E5%AE%AB%E9%97%A8%E4%B9%8B%E5%A4%9C/",
+                "https://www.knowpaths.com/works/%E8%8B%8D%E5%B1%B1%E8%A1%80%E8%84%89/chapters/%E7%AC%AC%E4%B8%89%E7%AB%A0%E3%80%80%E9%9B%AA%E5%A4%9C%E5%8F%A4%E9%81%93/",
+                "https://www.knowpaths.com/works/%E8%8B%8D%E5%B1%B1%E8%A1%80%E8%84%89/chapters/%E7%AC%AC%E5%9B%9B%E7%AB%A0%E3%80%80%E5%89%91%E5%B7%9D%E6%99%A8%E9%9B%BE/",
+                "https://www.knowpaths.com/works/%E8%8B%8D%E5%B1%B1%E8%A1%80%E8%84%89/chapters/%E7%AC%AC%E4%BA%94%E7%AB%A0%E3%80%80%E7%9F%B3%E9%97%A8%E5%AF%A8/",
+            ),
+            expectedTitleFragments = listOf("南诏最后的雪", "宫门之夜", "雪夜古道", "剑川晨雾", "石门寨"),
+            forbiddenContentFragments = listOf("读者互动", "喜欢这部作品？支持作者"),
         )
     }
 
@@ -270,6 +276,7 @@ class BadcatWapWebViewEndToEndTest {
         BadcatWapPageSessionRegistry.clearForTests()
 
         val samples = mutableListOf<Triple<String, ChapterContent, SourceDocument>>()
+        var previousVerifiedXPath: String? = null
         try {
             chapterUrls.forEachIndexed { index, url ->
                 val sample = openLivePublicChapter(
@@ -302,20 +309,36 @@ class BadcatWapWebViewEndToEndTest {
                     ?: throw AssertionError("$siteName handed-off URL has no safe rule scope: ${sample.third.url}")
                 cleanupKeys += actualKey
 
-                if (index == 0) {
-                    val notYetVerified = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, sample.first)
-                    assertTrue("$siteName must not persist a one-chapter rule", notYetVerified is EngineResult.Success)
-                    assertNull(
-                        "$siteName must not persist a one-chapter rule",
-                        (notYetVerified as EngineResult.Success).value,
+                val verified = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, sample.first)
+                val storedRule = (verified as? EngineResult.Success)?.value
+                val currentCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(sample.third)
+                val previousXPathValidity = previousVerifiedXPath?.let { xpath ->
+                    BadcatWapRuleCandidateAnalyzer.validateCurrentContentCandidate(
+                        sample.third,
+                        app.badcat.engine.BadcatPpRule(
+                            ruleTypeValue = app.badcat.engine.BadcatPpRuleType.XPATH.wireValue,
+                            pageRule = xpath,
+                        ),
                     )
+                }
+                android.util.Log.i(
+                    "BadcatWapRuleDiag",
+                    "site=$siteName chapter=${index + 1} url=${sample.first} " +
+                        "bodyLength=${content.text.length} storedRule=${storedRule?.pageRule.orEmpty()} " +
+                        "previousVerifiedXPath=${previousVerifiedXPath.orEmpty()} " +
+                        "previousXPathValidity=${previousXPathValidity.toString()} " +
+                        "candidates=${describeCandidates(currentCandidates)}",
+                )
+                if (index == 0) {
+                    assertTrue("$siteName must not persist a one-chapter rule", verified is EngineResult.Success)
+                    assertNull("$siteName must not persist a one-chapter rule", storedRule)
                 } else {
-                    val verified = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, sample.first)
                     assertTrue("$siteName must verify and persist after chapter ${index + 1}", verified is EngineResult.Success)
                     assertNotNull(
                         "$siteName must retain its verified XPath after chapter ${index + 1}",
-                        (verified as EngineResult.Success).value,
+                        storedRule,
                     )
+                    previousVerifiedXPath = storedRule?.pageRule
                 }
             }
 
@@ -458,7 +481,8 @@ class BadcatWapWebViewEndToEndTest {
     }
 
     private fun inspectLiveWebView(scenario: ActivityScenario<WebViewActivity>): String {
-        val result = AtomicReference("WebView diagnostics unavailable")
+        val encodedSnapshot = AtomicReference<String?>(null)
+        val failure = AtomicReference("WebView diagnostics unavailable")
         val completed = CountDownLatch(1)
         runCatching {
             scenario.onActivity { activity ->
@@ -468,27 +492,60 @@ class BadcatWapWebViewEndToEndTest {
                 val script = """
                     (function() {
                       var body = document.body ? (document.body.innerText || document.body.textContent || '') : '';
+                      var html = document.documentElement ? document.documentElement.outerHTML : '';
+                      var headings = Array.prototype.slice.call(document.querySelectorAll('h1,h2,h3'))
+                        .slice(0, 8).map(function(node) {
+                          return {tag: node.tagName, text: (node.innerText || node.textContent || '').trim().slice(0, 100)};
+                        });
+                      var chapterLinks = Array.prototype.slice.call(document.querySelectorAll('a[href]'))
+                        .filter(function(node) {
+                          var label = (node.innerText || node.textContent || '').trim();
+                          return /上一章|下一章|上一页|下一页|previous|next/i.test(label);
+                        }).slice(0, 10).map(function(node) {
+                          return {text: (node.innerText || node.textContent || '').trim().slice(0, 60), href: node.href};
+                        });
                       return JSON.stringify({
-                        href: location.href,
-                        title: document.title,
-                        readyState: document.readyState,
-                        bodyTextLength: body.length,
-                        htmlLength: document.documentElement ? document.documentElement.outerHTML.length : 0
+                        href: location.href, title: document.title, readyState: document.readyState,
+                        bodyTextLength: body.length, htmlLength: html.length, html: html,
+                        headings: headings, chapterLinks: chapterLinks
                       });
                     })()
                 """.trimIndent()
                 webView.evaluateJavascript(script) { value ->
-                    result.set(value ?: "DOM snapshot returned null")
+                    encodedSnapshot.set(value)
                     completed.countDown()
                 }
             }
             if (!completed.await(12, TimeUnit.SECONDS)) {
-                result.set("DOM snapshot timed out after 12 seconds")
+                failure.set("DOM snapshot timed out after 12 seconds")
             }
         }.onFailure { error ->
-            result.set("DOM snapshot failed: ${error.javaClass.simpleName}: ${error.message}")
+            failure.set("DOM snapshot failed: ${error.javaClass.simpleName}: ${error.message}")
         }
-        return result.get()
+        val encoded = encodedSnapshot.get() ?: return failure.get()
+        return runCatching {
+            val raw = JSONTokener(encoded).nextValue() as? String
+                ?: throw IllegalStateException("DOM snapshot was not a JSON string")
+            val snapshot = JSONObject(raw)
+            val url = snapshot.optString("href")
+            val document = SourceDocument(url, snapshot.optString("html"))
+            JSONObject()
+                .put("href", url)
+                .put("title", snapshot.optString("title"))
+                .put("readyState", snapshot.optString("readyState"))
+                .put("bodyTextLength", snapshot.optInt("bodyTextLength"))
+                .put("htmlLength", snapshot.optInt("htmlLength"))
+                .put("headings", snapshot.optJSONArray("headings"))
+                .put("chapterLinks", snapshot.optJSONArray("chapterLinks"))
+                .put("explicitChapterUrl", BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url))
+                .put("standaloneChapterDocument", BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(document))
+                .put("contentCandidates", describeCandidates(
+                    BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(document, 5),
+                ))
+                .toString()
+        }.getOrElse { error ->
+            "DOM diagnostics parse failed: ${error.javaClass.simpleName}: ${error.message}"
+        }
     }
 
     private fun openDetailPage(context: Context, url: String, html: String) {

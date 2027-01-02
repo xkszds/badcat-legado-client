@@ -232,6 +232,55 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun recognizesCurrentKnowPathsWorkChapterRouteAndUsesChapterHeading() {
+        val workSlug = "苍山血脉"
+        val chapterSlugs = listOf("第一章南诏最后的雪", "第二章宫门之夜")
+        fun page(index: Int): SourceDocument {
+            val previous = if (index == 0) "" else
+                """<a href="/works/$workSlug/chapters/${chapterSlugs[index - 1]}/">上一章</a>"""
+            val next = """<a href="/works/$workSlug/chapters/${chapterSlugs[index + 1]}/">下一章 →</a>"""
+            val prose = (1..8).joinToString("") {
+                "<p>连续正文段落 $it。白守山望着苍山方向，城中消息逐渐传来，商路和百姓的命运正在发生变化。这段内容用于检验正文容器在连续章节之间保持稳定。</p>"
+            }
+            return SourceDocument(
+                "https://www.knowpaths.com/works/$workSlug/chapters/${chapterSlugs[index]}/",
+                """
+                <html><body>
+                  <header><h1>苍山血脉</h1></header>
+                  <nav><a href="/works/$workSlug/">作品详情</a>$previous$next</nav>
+                  <h2>${if (index == 0) "第一章 南诏最后的雪" else "第二章 宫门之夜"}</h2>
+                  <main><article id="chapter-body">$prose</article></main>
+                  <aside class="recommend">推荐作品与广告，不得进入正文</aside>
+                </body></html>
+                """.trimIndent(),
+            )
+        }
+        val first = page(0)
+        val second = page(1)
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
+        assertEquals(
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(first.url),
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(second.url),
+        )
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)),
+        ).value)
+        assertEquals("苍山血脉", BadcatWapRuleCandidateAnalyzer.inferStandaloneBookName(first))
+        assertEquals("第一章 南诏最后的雪", BadcatWapPageParser.inferStandaloneChapterTitle(first))
+
+        val workDetail = SourceDocument(
+            "https://www.knowpaths.com/works/$workSlug/",
+            first.body,
+        )
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(workDetail))
+    }
+
+    @Test
     fun recognizesNumericBookChapterRoutesOnlyWithNumberedHeadingAndSameBookNavigation() {
         fun chapter(url: String, title: String, previous: String, next: String): SourceDocument {
             val paragraphs = (1..8).joinToString("") {

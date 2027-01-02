@@ -137,7 +137,31 @@ object BadcatWapRuleCandidateAnalyzer {
             }
             val numericBookChapter = numericBookChapterRoute && numberedChineseChapterTitle &&
                 hasPreviousChapterLink && hasNextChapterLink
-            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter
+            // Current KnowPaths reader pages use /works/{workSlug}/chapters/{chapterSlug}/.
+            // Their h1 is the work name; a numbered h2/h3 and same-work next link distinguish chapters.
+            val knowPathsChapterRoute = segments.size == 4 &&
+                segments[0].equals("works", ignoreCase = true) &&
+                segments[1].length in 2..160 &&
+                segments[2].equals("chapters", ignoreCase = true) &&
+                segments[3].length in 2..200
+            val knowPathsChapterHeading = parsed.select("h2, h3").any { element ->
+                Regex("""^第[0-9零〇一二两三四五六七八九十百千万]+章(?:[\s　].*)?$""")
+                    .containsMatchIn(element.text().trim())
+            }
+            val knowPathsNextChapter = anchors.any { anchor ->
+                if (!anchor.text().contains("下一章")) return@any false
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@any false
+                val targetSegments = runCatching {
+                    URI(target).path.orEmpty().split('/').filter(String::isNotBlank)
+                }.getOrNull() ?: return@any false
+                targetSegments.size == 4 &&
+                    targetSegments[0].equals("works", ignoreCase = true) &&
+                    targetSegments[1] == segments[1] &&
+                    targetSegments[2].equals("chapters", ignoreCase = true) &&
+                    targetSegments[3] != segments[3]
+            }
+            val knowPathsChapter = knowPathsChapterRoute && knowPathsChapterHeading && knowPathsNextChapter
+            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter || knowPathsChapter
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -151,9 +175,14 @@ object BadcatWapRuleCandidateAnalyzer {
         val base = runCatching { URI(document.url) }.getOrNull() ?: return null
         val host = normalizedHost(document.url) ?: return null
         val segments = base.path.orEmpty().split('/').filter(String::isNotBlank)
-        if (segments.size != 2) return null
         val parsed = runCatching { Jsoup.parse(document.body, document.url) }.getOrNull() ?: return null
         if (parsed.getAllElements().size > MAX_ELEMENTS) return null
+        if (segments.size == 4 && segments[0].equals("works", true) &&
+            segments[2].equals("chapters", true)
+        ) {
+            return parsed.selectFirst("h1")?.text()?.trim()?.takeIf { it.length in 2..180 }
+        }
+        if (segments.size != 2) return null
         return parsed.select("a[href]").firstNotNullOfOrNull { anchor ->
             val target = safeTocTarget(base, anchor.attr("href"), host) ?: return@firstNotNullOfOrNull null
             val targetUri = runCatching { URI(target) }.getOrNull() ?: return@firstNotNullOfOrNull null
@@ -174,6 +203,10 @@ object BadcatWapRuleCandidateAnalyzer {
         val host = normalizedHost(value) ?: return null
         val uri = runCatching { URI(value) }.getOrNull() ?: return null
         val parts = uri.path.orEmpty().split('/').filter(String::isNotBlank)
+        if (parts.size == 4 && parts[0].equals("works", ignoreCase = true) &&
+            parts[2].equals("chapters", ignoreCase = true) &&
+            parts[1].length in 2..160 && parts[3].length in 2..200
+        ) return host + "#content-work:" + parts[1].lowercase()
         if (parts.size == 2 && parts.all { it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) })
             return "$host#content-work:${parts[0].lowercase()}"
         val dated = parts.size == 4 && parts[0].matches(Regex("\\d{4}")) &&

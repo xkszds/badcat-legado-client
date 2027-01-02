@@ -219,7 +219,18 @@ object BadcatWapPageParser {
         fallbackTitle: String? = null,
     ): String {
         val parsed = Jsoup.parse(document.body, document.url)
+        val segments = runCatching { URI(document.url).path.orEmpty().split('/').filter(String::isNotBlank) }
+            .getOrDefault(emptyList())
+        val knowPathsChapterTitle = if (segments.size == 4 &&
+            segments[0].equals("works", true) && segments[2].equals("chapters", true)
+        ) {
+            parsed.select("h2, h3").firstOrNull {
+                Regex("""^第[0-9零〇一二两三四五六七八九十百千万]+章(?:[\s　].*)?$""")
+                    .containsMatchIn(it.text().trim())
+            }?.text()?.trim()
+        } else null
         val candidates = listOfNotNull(
+            knowPathsChapterTitle,
             parsed.selectFirst("h1")?.text()?.trim(),
             parsed.selectFirst("h2")?.text()?.trim(),
             parsed.title()?.trim(),
