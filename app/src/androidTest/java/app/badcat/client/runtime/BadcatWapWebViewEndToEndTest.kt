@@ -29,7 +29,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
- * Drives the production WebViewActivity with local fixtures and public 17K chapter pages.
+ * Drives the production WebViewActivity with local fixtures and public Chinese novel chapter pages.
  * Verifies DOM capture -> PPRule extraction -> verified rule persistence -> Canvas handoff
  * on a real Android WebView runtime; live DOM diagnostics retain structure only in memory.
  */
@@ -265,7 +265,7 @@ class BadcatWapWebViewEndToEndTest {
             "badcat_wap_verified_pprule_overlay",
             Context.MODE_PRIVATE,
         )
-        preferences.edit().also { editor -> cleanupKeys.forEach(editor::remove) }.commit()
+        preferences.edit().also { editor -> cleanupKeys.forEach { key -> editor.remove(key) } }.commit()
         BadcatWapGeneratedRuleStore.clearForTests()
         BadcatWapPageSessionRegistry.clearForTests()
 
@@ -340,7 +340,7 @@ class BadcatWapWebViewEndToEndTest {
                     "firstCandidates=${describeCandidates(firstCandidates)} crossPageVerified=$crossPageVerified",
             )
         } finally {
-            preferences.edit().also { editor -> cleanupKeys.forEach(editor::remove) }.commit()
+            preferences.edit().also { editor -> cleanupKeys.forEach { key -> editor.remove(key) } }.commit()
             BadcatWapGeneratedRuleStore.clearForTests()
             BadcatWapPageSessionRegistry.clearForTests()
         }
