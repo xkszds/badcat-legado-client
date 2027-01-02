@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.SystemClock
 import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
+import app.badcat.engine.ChapterContent
 import app.badcat.engine.EngineResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -96,6 +97,102 @@ class BadcatWapWebViewEndToEndTest {
             preferences.edit().remove(tocKey).remove(nameKey).remove(authorKey).remove(contentKey).commit()
             BadcatWapPageSessionRegistry.clear(detailOne)
             BadcatWapPageSessionRegistry.clear(detailTwo)
+        }
+    }
+
+
+    @Test
+    fun live17kPublicChapterPagesLearnAndPersistAContentRuleBeforeCanvasHandoff() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        // Both URLs were opened as public, non-VIP chapter pages during the 2027-01-02
+        // site review. They share a book and Host but are distinct chapter documents.
+        val firstUrl = "https://www.17k.com/chapter/3690410/50802388.html"
+        val secondUrl = "https://www.17k.com/chapter/3690410/50806492.html"
+        val storageKey = BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(firstUrl)
+            ?: throw AssertionError("The fixed public 17K chapter URLs must have a safe rule key")
+        assertTrue(
+            "Both live samples must share the same content-rule scope",
+            storageKey == BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(secondUrl),
+        )
+        val preferences = context.getSharedPreferences(
+            "badcat_wap_verified_pprule_overlay",
+            Context.MODE_PRIVATE,
+        )
+        preferences.edit().remove(storageKey).commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+        BadcatWapPageSessionRegistry.clearForTests()
+
+        try {
+            val first = openLivePublicChapter(instrumentation, context, firstUrl)
+            assertTrue("The first live chapter must yield substantial novel text", first.second.text.length >= 500)
+            assertTrue("The first live chapter must have a title", first.second.title.isNotBlank())
+            assertFalse(
+                "The extracted body must not absorb the 17K recommendation section",
+                first.second.text.contains("编辑推荐榜"),
+            )
+
+            val second = openLivePublicChapter(instrumentation, context, secondUrl)
+            assertTrue("The second live chapter must yield substantial novel text", second.second.text.length >= 500)
+            assertTrue("The second live chapter must have a title", second.second.title.isNotBlank())
+            assertFalse(
+                "The extracted body must not absorb the 17K recommendation section",
+                second.second.text.contains("编辑推荐榜"),
+            )
+
+            val verifiedRule = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.first)
+            assertTrue("Two distinct live chapter pages should verify and persist a same-host XPath rule",
+                verifiedRule is EngineResult.Success)
+            assertNotNull(
+                "A verified public-site content XPath must be persisted before Canvas handoff",
+                (verifiedRule as EngineResult.Success).value,
+            )
+        } finally {
+            preferences.edit().remove(storageKey).commit()
+            BadcatWapGeneratedRuleStore.clearForTests()
+            BadcatWapPageSessionRegistry.clearForTests()
+        }
+    }
+
+    private fun openLivePublicChapter(
+        instrumentation: Instrumentation,
+        context: Context,
+        url: String,
+    ): Pair<String, ChapterContent> {
+        val monitor = instrumentation.addMonitor(BadcatWapReaderActivity::class.java.name, null, false)
+        val scenario = ActivityScenario.launch<WebViewActivity>(
+            Intent(context, WebViewActivity::class.java)
+                .putExtra("url", url)
+                .putExtra("title", "第五类真实小说网站 WebView 验证"),
+        )
+        var readerActivity: BadcatWapReaderActivity? = null
+        try {
+            readerActivity = instrumentation.waitForMonitorWithTimeout(monitor, 90_000) as? BadcatWapReaderActivity
+            assertNotNull(
+                "The production WebView did not capture and hand the live chapter to Canvas: $url",
+                readerActivity,
+            )
+            val detailUrl = readerActivity!!.intent
+                .getStringExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL).orEmpty()
+            val chapterUrl = readerActivity!!.intent
+                .getStringExtra(BadcatWapReaderActivity.EXTRA_CHAPTER_URL).orEmpty()
+            assertTrue("The Canvas handoff must retain a detail/session URL", detailUrl.isNotBlank())
+            assertTrue("The Canvas handoff must retain the live chapter URL", chapterUrl == url)
+            assertTrue(
+                "The WebView-extracted content must be stored before Canvas handoff completes",
+                waitUntil(15_000) {
+                    BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl) != null
+                },
+            )
+            val content = BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)
+                ?: throw AssertionError("The live chapter content disappeared before inspection")
+            return chapterUrl to content
+        } finally {
+            readerActivity?.let { activity ->
+                instrumentation.runOnMainSync { activity.finish() }
+            }
+            scenario.close()
+            instrumentation.removeMonitor(monitor)
         }
     }
 

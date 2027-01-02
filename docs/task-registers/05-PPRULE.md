@@ -1,3 +1,12 @@
+# 第五类专属编号 165｜17K 真实 Android WebView 双章节净化验证（2027-01-02）
+
+- 在既有 `BadcatWapWebViewEndToEndTest` 中新增真实公网页面测试，保留原有本地 HTML fixture 回归。测试通过生产 `WebViewActivity` 直接加载两个公开、非 VIP 的 17K 章节页：`https://www.17k.com/chapter/3690410/50802388.html`（《监控里多了一个我》首章）与 `https://www.17k.com/chapter/3690410/50806492.html`（同书最新章）。两页已分别人工打开确认可读正文，均显示独立章节标题/正文及“编辑推荐榜”推荐区。
+- 每页必须由生产 WebView 完成当前页面 DOM 捕获、独立章节识别、正文候选发现、正文净化和 Canvas reader Activity handoff；检查正文长度/标题、拒绝把“编辑推荐榜”混入正文。两页属于同 Host、同作品、不同章节 URL；第二页必须与第一页交叉验证并持久化 verified content XPath。任何网络、DOM、独立章节识别、正文候选、规则持久化或 Canvas handoff 失败均使 instrumentation 失败，不 skip、不降断言。
+- 测试清理本轮 Host 规则与页面会话；不登录、不调用私有 API、不访问停用服务器、不绕过 VIP/付费/验证码。未请求同章分页、未自动遍历作品链接。
+- 本提交只增加真实 live-site instrumentation 与本类别状态记录，不修改生产算法或 workflow。第五类专属 workflow 将按既有 API 28/API 35 矩阵自动运行；运行结果尚未产生，当前站点通过数仍为 0，状态 WAITING。既有本地 fixture E2E 不替代真实站点结果。
+
+---
+
 # 第五类专属编号 164｜25 个中文小说网站公开页面复查（2027-01-02）
 
 - 基于 main `382c96a4177662aa0e7c676a8068b381474dfd4e`。按既有 #159 的 20 个主要中文站 + 5 个小型/独立中文站样本逐站手动打开公开首页；对其中可读站点继续进入作品详情、目录和少量章节页。没有自动发现、批量爬取、BFS 或遍历页面外链。
