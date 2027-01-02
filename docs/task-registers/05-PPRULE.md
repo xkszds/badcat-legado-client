@@ -1,3 +1,14 @@
+# 第五类专属编号 174｜避免 WebView 空 DOM 重试清除待验证正文候选（2027-01-02）
+
+- 第五类 E2E #33（run `53274707878`，SHA `135a4b9999e81cf59e8c496324857db71608c9f6`）中，API28/API35 真实 17K 测试均在 verified content XPath 持久化断言失败；SDK、KVM、Gradle 与 instrumentation 编译通过，两端其他两项测试通过，API28 与 API35 均实际执行。
+- API35 artifact `18456860817` 的 DOM 诊断显示两章都完成加载，候选 XPath 完全相同（`/body[1]/div[1]/section[1]/article[1]`，confidence 1.0），生产跨页验证器对首章候选返回 `Success(true)`。因此本轮证据不支持把失败归因于候选发现或 XPath 跨页结构不稳定。
+- 静态追踪 `BadcatWapGeneratedRuleStore.observeChapterSample`：第一章候选存入 `pendingContent` 后，若 WebView 有限重试中出现同 URL 或第二章 URL 的空候选 DOM 快照，原逻辑会删除待验证样本。之后完整第二章即使候选可用，也可能只被保存为新的第一样本，导致 verified overlay 为空。该路径与 API35 最终 DOM 的成功跨页诊断相符；API28 同样出现持久化断言失败，但本轮 artifact 未保留其独立 DOM 诊断。
+- 修复仅改变空候选快照的待验证状态处理：保留最近有效样本；若当前页面有候选但无法跨页验证，则仍用当前候选替换待验证样本。没有放宽同 Host/不同 URL/正文质量/排除推荐区/持久化条件，也没有把单页候选激活为 verified rule。
+- 新增 Robolectric 回归：第一章完整候选 → 第一章同 URL 空重试 → 第二章空快照 → 第二章完整 DOM，要求第二章仍与第一章交叉验证并持久化。新 SHA 第一层与第五类 CI 待实际验证；不把本次实现记录当作测试通过或 17K 站点通过。
+- 未访问停用服务器/私有 API，未登录或绕过 VIP/付费/验证码，未修改原版 APK/DEX/原始数据，未启动第二层八类验收。
+
+---
+
 # 第五类专属编号 173｜API28/API35 WebView E2E 独立执行（2027-01-02）
 
 - 用户明确授权修改第五类 CI workflow。当前 workflow 两个 emulator step 默认串行，API28 失败会使 API35 step 自动 skipped，无法区分 API35 自身结果。

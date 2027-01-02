@@ -1,3 +1,7 @@
+## 2027-01-02｜#174 修复 WAP 正文学习在空 DOM 重试时丢失待验证样本
+
+第五类 E2E #33（run `53274707878`，SHA `135a4b9999e81cf59e8c496324857db71608c9f6`）API28 与 API35 两个真实 WebView step 均执行并失败于真实 17K verified content XPath 持久化断言；编译及其他两项测试通过。API35 artifact 的最终 DOM 诊断显示首章、第二章均存在相同正文 XPath，置信度均为 1.0，生产跨页验证返回 true。静态检查发现 observeChapterSample 会在同 URL 或第二 URL 的空候选快照中删除之前缓存的有效候选，可能导致 WebView 有限重试期间丢失首章样本。#174 保留空快照前的最后有效样本，仍要求不同 URL、同 Host 和生产跨页验证成功后才持久化；增加 Robolectric 回归覆盖瞬时空 DOM 重试。新 SHA CI 尚待验证，本记录不代表测试或真实站点通过。
+
 ## 2027-01-02｜恢复最低支持 Android API 28
 
 用户撤回最低 API 提升至29的决定。app/build.gradle.kts 的 minSdk 恢复为28，compileSdk / targetSdk 仍为36；第五类 WebView E2E 与第二类 reader instrumentation 矩阵恢复为 API28/API35。TextPaint.wordSpacing 仍只在 API29+ 读写，API28使用默认字距，不调用不存在的方法。新 SHA 的第一层与 WebView E2E 结果待实际核验，不提前记为通过。

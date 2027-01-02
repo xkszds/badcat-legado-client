@@ -193,6 +193,38 @@ class BadcatWapGeneratedRuleStoreTest {
 
 
     @Test
+    fun transientEmptySnapshotsDoNotDiscardThePreviousChapterCandidate() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("badcat_wap_verified_pprule_overlay", Context.MODE_PRIVATE)
+        preferences.edit().remove("retry.example").commit()
+        BadcatWapGeneratedRuleStore.clearForTests()
+
+        val first = chapter("https://retry.example/read/1", "第一章")
+        val firstResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, first)
+        assertNotNull((firstResult as EngineResult.Success).value)
+
+        val incompleteFirstRetry = SourceDocument(first.url, "<html><body><p>loading</p></body></html>")
+        val firstRetryResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, incompleteFirstRetry)
+        assertTrue(firstRetryResult is EngineResult.Success)
+        assertNull((firstRetryResult as EngineResult.Success).value)
+
+        val incompleteSecond = SourceDocument("https://retry.example/read/2", "<html><body><p>loading</p></body></html>")
+        val secondRetryResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, incompleteSecond)
+        assertTrue(secondRetryResult is EngineResult.Success)
+        assertNull((secondRetryResult as EngineResult.Success).value)
+
+        val second = chapter("https://retry.example/read/2", "第二章")
+        val secondResult = BadcatWapGeneratedRuleStore.observeChapterSample(context, second)
+        val learned = (secondResult as EngineResult.Success).value
+        assertNotNull(learned)
+
+        val stored = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.url)
+        assertTrue(stored is EngineResult.Success)
+        assertNotNull((stored as EngineResult.Success).value)
+        assertEquals(learned?.pageRule, stored.value?.pageRule)
+    }
+
+    @Test
     fun propagatesCandidateAnalysisFailuresInsteadOfTreatingThemAsNoCandidates() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         BadcatWapGeneratedRuleStore.clearForTests()

@@ -196,9 +196,9 @@ object BadcatWapGeneratedRuleStore {
                 if (candidates.isNotEmpty()) {
                     pendingContent[host] = PendingContent(document, candidates)
                     trimPending(pendingContent)
-                } else if (previous?.document?.url == document.url) {
-                    pendingContent.remove(host)
                 }
+                // Keep the last usable sample across transient empty snapshots from WebView retries.
+                // It remains inactive until a distinct page verifies the same candidate.
                 // A first-page candidate may parse this page, but it is not activated or persisted.
                 return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
@@ -217,8 +217,11 @@ object BadcatWapGeneratedRuleStore {
                 }
             }
             if (verifiedCandidate == null) {
-                if (candidates.isNotEmpty()) pendingContent[host] = PendingContent(document, candidates)
-                else pendingContent.remove(host)
+                if (candidates.isNotEmpty()) {
+                    pendingContent[host] = PendingContent(document, candidates)
+                }
+                // An empty candidate scan can be a transient, incomplete DOM snapshot.
+                // Preserve the previous sample; never activate it without a later successful cross-page check.
                 return EngineResult.Success(candidates.firstOrNull()?.rule)
             }
             coroutineContext?.ensureActive()
