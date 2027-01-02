@@ -194,7 +194,7 @@ class BadcatWapWebViewEndToEndTest {
     fun live17kFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val detailUrl = "https://www.17k.com/list/3092767.html"
-        val expectedTitles = listOf("第一章 相遇", "第二章 愤怒", "第三章 倒霉", "第四章 惊艳", "第五章 女强人")
+        val expectedTitles = listOf("第一章 小狐狸", "第二章 筹谋", "第三章 报复", "第四章 原谅", "第五章 心理创伤")
         BadcatWapGeneratedRuleStore.clearForTests()
         BadcatWapPageSessionRegistry.clearForTests()
         var snapshot: app.badcat.engine.BadcatWapPageSnapshot? = null
