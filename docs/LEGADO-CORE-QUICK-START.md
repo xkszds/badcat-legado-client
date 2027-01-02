@@ -1,3 +1,4 @@
+- 第一层 #677（SHA `83a0e94029f31bba9d328ee86039174e5d6c8c61`）1883 项 JVM 测试中 1 项失败：`LegadoPageReaderViewContractTest.nativeReaderConsumesMeasuredPagesAndOwnsPageNavigationAndImageLifecycle` 第127行仍断言 reader `TextPaint.wordSpacing` 使用 API26 门槛，与 #824 已修正的 API29 生产门槛冲突；生产代码在 API28 不访问该属性。已将过期源码契约断言更新为 API29，等待新 SHA 第一层复测。第五类 WebView E2E #25 已通过 KVM、instrumentation 编译，API28真实 WebView 测试仍运行；Android debug build #6036 仍运行。
 - 第二类 #825：用户撤回最低 API 提升决定，minSdk 恢复为 28；第五类 WebView E2E 与第二类 reader instrumentation 设备矩阵恢复为 API 28 + API 35。compileSdk / targetSdk 保持 36。
 - 第二类 #824 / 第五类 #153 修复 `TextPaint.wordSpacing` API 可用性：原生属性从 API29 起提供；API29+ 才可访问该属性；API28 使用默认字距且不得调用 getter/setter。
 - 第五类 #152 修复第一层 #672 暴露的本地归档源码契约过期断言：生产代码通过 `commitLocalBookImport` 的 `persistArchiveUri` 注入回调并在事务内调用，测试原先要求旧的直接调用 `book.persistArchiveUri(archiveCopyUri)`，因此误报失败。回归现改为同时检查默认持久化回调与事务内调用点；保留归档 staging、原子发布及事务边界断言。新 SHA 第一层待 Actions 验证，不代表测试已通过。
