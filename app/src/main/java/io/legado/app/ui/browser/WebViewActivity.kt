@@ -960,7 +960,7 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             if (isLive17kDiagnosticSession(view?.url)) {
                 android.util.Log.e(
                     "BadcatWapLoad",
-                    "mainFrameSslError url=${view?.url} primaryError=${error?.primaryError} certificate=${error?.certificate}",
+                    "sslErrorCallback url=${view?.url} primaryError=${error?.primaryError} certificate=${error?.certificate}",
                 )
             }
             handler?.proceed()

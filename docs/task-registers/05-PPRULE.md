@@ -1,3 +1,13 @@
+# 第五类专属编号 172｜诊断 API35 真实 17K 正文 XPath 双页验证失败（2027-01-02）
+
+- 第五类 E2E #31（run `53229997124`，SHA `1edb9d415b0d6af8620ca901c00e9a6ba9b91095`）已通过 SDK/KVM/Gradle、主 APK 与 AndroidTest instrumentation 编译。API28 的三项测试全部通过，其中真实 17K 双章节测试通过；API35 的两项既有测试通过，真实 17K 测试在最后的 verified content XPath 持久化断言失败。第一层 #680（run `53229997092`）成功，完整 App JVM 单元测试通过。
+- API35 artifact `18438481354` 的真实站点日志显示两章均到达 `onPageFinished`，两章正文均被提取，长度/标题/推荐区排除断言通过；但第二章解析期间仍报告没有静态或跨页验证的 WAP 正文规则，最终 verified overlay 为空。失败发生在规则候选发现/跨页验证/持久化路径，尚不能进一步断言具体是哪一环。
+- 日志中出现 Chromium SSL handshake `net_error -201` 和 `primaryError=4`，但 `onReceivedSslError` 回调没有 `isForMainFrame` 字段；此前日志错误标注为 `mainFrameSslError`，不能据此认定主文档 TLS 失败。现改为中性 `sslErrorCallback` 标识；没有改变既有 SSL handler 策略。
+- 增强真实站点 instrumentation：在每章 Canvas handoff 后，从同一生产 WebView 内存读取当前 DOM，构造仅驻留测试进程内存的 `SourceDocument`；直接运行生产候选分析器并输出 XPath、置信度、正文长度、段落数、链接比例及首章候选跨页验证结果。日志不输出/保存 HTML 或小说正文，不改变生产解析、验证和持久化门槛。
+- 目前真实 17K 只在 API28 通过；API35 未通过，故 17K 总体验收仍不通过。下一轮按新 SHA 结果检查候选诊断，定位是候选为空还是稳定 XPath 跨页验证失败，再做最小生产修复。未访问停用服务器，不登录/绕过 VIP，不启动第二层八类验收。
+
+---
+
 # 第五类专属编号 171｜修复 WebView 诊断 matcher 内部类作用域编译失败（2027-01-02）
 
 - 最新 SHA `2085255d7317d2ab48c6829f0ef9c24256648d8f` 的第一层 run `53229504848` 与第五类 WebView E2E run `53229504843` 均在 `:app:compileDebugKotlin` 失败，准确错误为 `WebViewActivity.kt:483:17 Unresolved reference 'isLive17kDiagnosticSession'`。integration-contract 测试、固定 Rhino artifact 与 extension source 校验均已通过；App JVM 测试未执行，AndroidTest instrumentation 编译未完成，API28/API35 两步均 skipped。

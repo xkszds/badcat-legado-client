@@ -1,4 +1,10 @@
-# 第五类当前执行状态（2027-01-02，#29 结果更新）
+# 第五类当前执行状态（2027-01-02，#31 结果更新）
+
+- 当前基线 SHA `1edb9d415b0d6af8620ca901c00e9a6ba9b91095`：第一层 #680（run `53229997092`）成功，完整 App JVM 单元测试通过；第五类 E2E #31（run `53229997124`）API28 三项全部通过（含真实 17K 双章节），API35 两项通过、真实 17K 规则持久化断言失败。
+- API35 日志证明两章均触发 `onPageFinished`，正文提取与推荐区排除断言通过；第二章之后没有生成可加载的跨页验证正文 XPath。具体失败点尚未区分候选发现为空、候选 XPath 跨页验证失败或持久化分支。
+- SSL callback 日志出现 Chromium `net_error -201` / `primaryError=4`，但 Android `onReceivedSslError` 回调本身没有主框架标记，旧日志的 `mainFrameSslError` 标签不可靠；不能将其当作主文档 TLS 失败根因。已改为中性 `sslErrorCallback`。
+- #172 增加 API35 真实 DOM 候选诊断：只在 instrumentation 进程内存中读取两章 HTML，调用生产候选分析器和跨页验证器，日志只输出 XPath/评分/长度/段落/链接比例，不输出或持久化 DOM/正文。待新 SHA CI 报告确定最小生产修复。
+- 17K 目前仅 API28 真实站点通过，API35 失败，因此站点整体仍未通过双 API 验收；全体真实小说网站 API28/API35 双端验收尚未完成。不得把 API28 单端通过记成站点整体通过。
 
 - 最新 main `f8dd34d8517b08d5f822d51bda884dfbf16b2980` 的第五类 WebView E2E #29（run `53228341401`，SHA `f8dd34d8517b08d5f822d51bda884dfbf16b2980`）已完成：SDK/KVM/Gradle、主 APK 与 AndroidTest instrumentation 编译成功；API28 共运行 3 项，2 项通过，真实 17K 测试失败；API35 因 API28 前置失败跳过。
 - 真实 17K 第一章等待 90 秒仍未启动 Canvas。现场 DOM：最终 URL 保持在目标章节，页面标题已出现，但 `document.readyState=loading`、正文文本长度 0、HTML 长度 2134。生产捕获脚本只接受 `readyState=complete`，所以未进入正文识别/PPRule/XPath/Canvas 解析链。

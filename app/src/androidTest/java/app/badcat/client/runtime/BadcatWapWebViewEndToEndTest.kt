@@ -10,6 +10,7 @@ import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
 import app.badcat.engine.ChapterContent
 import app.badcat.engine.EngineResult
+import app.badcat.engine.SourceDocument
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,11 +25,13 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.runner.RunWith
+import org.json.JSONObject
+import org.json.JSONTokener
 
 /**
- * Drives the production WebViewActivity with local HTML documents (no external site/API).
- * Verifies WebView DOM capture -> PPRule detail/TOC learning -> chapter extraction ->
- * verified rule persistence -> Canvas reader launch on a real Android WebView runtime.
+ * Drives the production WebViewActivity with local fixtures and public 17K chapter pages.
+ * Verifies DOM capture -> PPRule extraction -> verified rule persistence -> Canvas handoff
+ * on a real Android WebView runtime; live DOM diagnostics retain structure only in memory.
  */
 @RunWith(AndroidJUnit4::class)
 class BadcatWapWebViewEndToEndTest {
@@ -194,6 +197,19 @@ class BadcatWapWebViewEndToEndTest {
                 second.second.text.contains("编辑推荐榜"),
             )
 
+            val firstCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first.third)
+            val secondCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(second.third)
+            val crossPageChecks = (firstCandidates as? EngineResult.Success)?.value.orEmpty().map { candidate ->
+                candidate.xpath to BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(
+                    candidate, listOf(first.third, second.third),
+                )
+            }
+            android.util.Log.i(
+                "BadcatWapRuleDiag",
+                "firstUrl=${first.third.url} firstCandidates=${describeCandidates(firstCandidates)} " +
+                    "secondUrl=${second.third.url} secondCandidates=${describeCandidates(secondCandidates)} " +
+                    "firstCandidateCrossPageChecks=${crossPageChecks.joinToString { (xpath, result) -> "$xpath => $result" }}",
+            )
             val verifiedRule = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.first)
             assertTrue("Two distinct live chapter pages should verify and persist a same-host XPath rule",
                 verifiedRule is EngineResult.Success)
@@ -212,7 +228,7 @@ class BadcatWapWebViewEndToEndTest {
         instrumentation: Instrumentation,
         context: Context,
         url: String,
-    ): Pair<String, ChapterContent> {
+    ): Triple<String, ChapterContent, SourceDocument> {
         val monitor = instrumentation.addMonitor(BadcatWapReaderActivity::class.java.name, null, false)
         val scenario = ActivityScenario.launch<WebViewActivity>(
             Intent(context, WebViewActivity::class.java)
@@ -247,7 +263,8 @@ class BadcatWapWebViewEndToEndTest {
             )
             val content = BadcatWapPageSessionRegistry.getChapterContent(detailUrl, chapterUrl)
                 ?: throw AssertionError("The live chapter content disappeared before inspection")
-            return chapterUrl to content
+            val sourceDocument = captureLiveSourceDocument(scenario, chapterUrl)
+            return Triple(chapterUrl, content, sourceDocument)
         } finally {
             readerActivity?.let { activity ->
                 instrumentation.runOnMainSync { activity.finish() }
@@ -255,6 +272,60 @@ class BadcatWapWebViewEndToEndTest {
             scenario.close()
             instrumentation.removeMonitor(monitor)
         }
+    }
+
+    private fun captureLiveSourceDocument(
+        scenario: ActivityScenario<WebViewActivity>,
+        expectedUrl: String,
+    ): SourceDocument {
+        val result = AtomicReference<SourceDocument?>(null)
+        val failure = AtomicReference<String?>(null)
+        val completed = CountDownLatch(1)
+        scenario.onActivity { activity ->
+            val field = WebViewActivity::class.java.getDeclaredField("currentWebView")
+            field.isAccessible = true
+            val webView = field.get(activity) as WebView
+            val script = """
+                (function() {
+                  return JSON.stringify({
+                    href: location.href,
+                    html: document.documentElement ? document.documentElement.outerHTML : ''
+                  });
+                })()
+            """.trimIndent()
+            webView.evaluateJavascript(script) { encoded ->
+                try {
+                    val raw = JSONTokener(encoded ?: "null").nextValue() as? String
+                        ?: throw IllegalStateException("DOM snapshot was not a JSON string")
+                    val snapshot = JSONObject(raw)
+                    val actualUrl = snapshot.optString("href")
+                    val html = snapshot.optString("html")
+                    require(actualUrl == expectedUrl) {
+                        "Live DOM URL changed before diagnostics: expected=$expectedUrl actual=$actualUrl"
+                    }
+                    require(html.isNotBlank()) { "Live DOM snapshot was empty for $actualUrl" }
+                    result.set(SourceDocument(actualUrl, html))
+                } catch (error: Exception) {
+                    failure.set("${error.javaClass.simpleName}: ${error.message}")
+                } finally {
+                    completed.countDown()
+                }
+            }
+        }
+        check(completed.await(12, TimeUnit.SECONDS)) {
+            "Timed out capturing live DOM structure for $expectedUrl"
+        }
+        result.get()?.let { return it }
+        throw AssertionError("Could not capture live DOM structure for $expectedUrl: ${failure.get()}")
+    }
+
+    private fun describeCandidates(
+        result: EngineResult<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>,
+    ): String = when (result) {
+        is EngineResult.Success -> result.value.joinToString(prefix = "[", postfix = "]") {
+            "xpath=${it.xpath},confidence=${it.confidence},text=${it.textLength},p=${it.paragraphCount},linkRatio=${it.linkTextRatio}"
+        }
+        is EngineResult.Failure -> "failure(${result.code}:${result.message})"
     }
 
     private fun inspectLiveWebView(scenario: ActivityScenario<WebViewActivity>): String {
