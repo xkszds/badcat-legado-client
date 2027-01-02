@@ -1,3 +1,7 @@
+# 第五类专属编号 186｜修复 SPA/AJAX/JSON 分页静态复查发现的 URL 与重叠正文回归（2027-01-03，待 CI）
+
+- #185 静态复查发现并修正三类同章分页回归：Java URI 对 query-only 相对地址会错误丢失当前章节路径末段，统一修正 JSON 与 XPath/RE 分页 URL 解析；重叠段落测试夹具将第二页换行写成字面量反斜杠+n，改为真实换行，保留正文去重与锚点不完整断言。新增/保留现有 query-only URL 回归，需新 SHA 第一层及 API28/API35 E2E 实际结果确认；本记录不提前宣称通过。
+
 # 第五类专属编号 185｜实现 SPA/AJAX/JSON、同章分页与动态连续阅读支持（2027-01-03，待 CI）
 
 - WebView 生产捕获链增加 MutationObserver、History API 路由轮询与有界自动滚动；动态 DOM 快照最多 8 份、每份最多 512 KiB，滚动最多 20 步，触发懒加载/无限滚动后等待页面静稳再捕获。SPA pushState/replaceState 路由由原生轮询识别，不再只依赖 onPageFinished。

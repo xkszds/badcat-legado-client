@@ -436,7 +436,13 @@ object BadcatWapPageParser {
         if (base.scheme?.lowercase() !in setOf("http", "https") ||
             base.host.isNullOrBlank() || base.userInfo != null
         ) return null
-        val target = base.resolve(URI(href)).normalize()
+        val reference = URI(href)
+        val target = when {
+            reference.isAbsolute -> reference
+            href.startsWith("?") -> URI(base.toString().substringBefore("#").substringBefore("?") + href)
+            href.startsWith("#") -> URI(base.toString().substringBefore("#") + href)
+            else -> base.resolve(reference)
+        }.normalize()
         val scheme = target.scheme?.lowercase() ?: return null
         if (scheme != "http" && scheme != "https") return null
         if (target.host.isNullOrBlank() || target.userInfo != null) return null

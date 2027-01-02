@@ -135,13 +135,13 @@ class BadcatWapDynamicContentTest {
                     "https://book.example/chapter/1" to ChapterContent("第一章", "第一段。\n重复段。"),
                     "https://book.example/chapter/1?page=2" to ChapterContent(
                         "第一章（第2页）",
-                        "重复段。\\n最后一段。",
+                        "重复段。\n最后一段。",
                         imageAnchors = listOf(ChapterImageAnchor("i2", "https://book.example/a.jpg", null, 2)),
                     ),
                 ),
             ),
         ).value
-        assertEquals("第一段。\\n重复段。\\n\\n最后一段。", merged.text)
+        assertEquals("第一段。\n重复段。\n\n最后一段。", merged.text)
         assertTrue(!merged.imageAnchorsComplete)
         assertTrue(merged.imageAnchors.isEmpty())
     }

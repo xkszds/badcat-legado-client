@@ -213,7 +213,7 @@ object BadcatWapDynamicContent {
                     val normalized = key.lowercase().replace(Regex("[^a-z0-9]"), "")
                     if (normalized in keys && value.isJsonPrimitive && value.asJsonPrimitive.isString) {
                         val raw = value.asString.trim()
-                        val target = runCatching { URI(documentUrl).resolve(URI(raw)).normalize().toString() }.getOrNull()
+                        val target = runCatching { resolveRelativeUrl(documentUrl, raw)?.normalize()?.toString() }.getOrNull()
                         if (!target.isNullOrBlank() && normalizedOrigin(target) == origin && target != documentUrl) {
                             results += target
                         }
@@ -412,6 +412,17 @@ object BadcatWapDynamicContent {
 
     fun normalizePageTitle(title: String): String =
         pageSuffix.replace(title.trim(), "").replace(Regex("\\s+"), " ").trim()
+
+    private fun resolveRelativeUrl(baseUrl: String, href: String): URI? = runCatching {
+        val base = URI(baseUrl)
+        val reference = URI(href)
+        when {
+            reference.isAbsolute -> reference
+            href.startsWith("?") -> URI(base.toString().substringBefore("#").substringBefore("?") + href)
+            href.startsWith("#") -> URI(base.toString().substringBefore("#") + href)
+            else -> base.resolve(reference)
+        }
+    }.getOrNull()
 
     private fun normalizedOrigin(value: String): String? = runCatching {
         val uri = URI(value)
