@@ -1,3 +1,10 @@
+# 第五类当前执行状态（2027-01-02，#29 结果更新）
+
+- 最新 main `f8dd34d8517b08d5f822d51bda884dfbf16b2980` 的第五类 WebView E2E #29（run `53228341401`，SHA `f8dd34d8517b08d5f822d51bda884dfbf16b2980`）已完成：SDK/KVM/Gradle、主 APK 与 AndroidTest instrumentation 编译成功；API28 共运行 3 项，2 项通过，真实 17K 测试失败；API35 因 API28 前置失败跳过。
+- 真实 17K 第一章等待 90 秒仍未启动 Canvas。现场 DOM：最终 URL 保持在目标章节，页面标题已出现，但 `document.readyState=loading`、正文文本长度 0、HTML 长度 2134。生产捕获脚本只接受 `readyState=complete`，所以未进入正文识别/PPRule/XPath/Canvas 解析链。
+- 日志没有足够证据判定具体网络、TLS、HTTP 或反爬原因；不放宽生产捕获条件，不把该失败误记为 XPath/Canvas 缺陷。17K 未通过，真实 Android WebView 小说网站通过数仍为 0。
+- 下一步先补主文档生命周期及网络错误诊断，区分 onPageFinished 缺失、页面持续 loading 与主框架请求失败；再决定修复 WebView 生命周期接线或更换当前不可稳定加载的公开章节样本。只有完整 DOM 进入生产链后才验证双章节正文、规则持久化与 Canvas 交接。
+
 # 第五类当前执行状态（2027-01-02）
 
 - #165 已新增 17K 真实 Android WebView 双章节测试。首次 run `53225182518`（SHA `177eca79922253d79865edf3b5b1cb45ed8a426e`）API28 失败于 URL 完整字符串断言；修正查询参数比较后，run `53226436900`（SHA `56182e6707ca60483a327b55a609e8d70a0fae0f`）完成 instrumentation 编译并启动 API28 真实 WebView，但失败于 Host 断言：17K 将 `www.17k.com` 重定向到 `h5.17k.com`。API35 因 API28 失败被跳过。

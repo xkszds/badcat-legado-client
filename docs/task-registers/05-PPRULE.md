@@ -1,3 +1,14 @@
+# 第五类专属编号 168｜17K 真实 WebView 页面停留在 loading 的失败定位（2027-01-02）
+
+- 基于 main `f8dd34d8517b08d5f822d51bda884dfbf16b2980`，跟踪诊断提交后的第五类真实 Android WebView E2E #29（run `53228341401`，job `164835213831`）。SDK、KVM、Gradle、主 APK 与 AndroidTest instrumentation 编译均成功；API28 执行 3 项测试，前 2 项通过，真实 17K 站点测试失败；API35 因 API28 前置失败被跳过。
+- 失败发生于第一章 Canvas Activity handoff 等待 90 秒超时。诊断快照：最终 URL 仍为 `https://www.17k.com/chapter/3690410/50802388.html`，标题为“监控里多了一个我_监控里多了一个我_听雾65-17K小说网”，`document.readyState=loading`，`document.body` 文本长度为 0，HTML 长度为 2134。
+- 对照生产 `WebViewActivity.captureBadcatWapPage`：捕获脚本明确要求 `document.readyState === 'complete'`，未完成时返回 null 并进入有限重试；只有取得完整 HTML 后才会进入章节识别、正文候选分析和 PPRule 解析。因此本次失败尚未进入正文 XPath、双页规则验证/持久化或 Canvas handoff 的生产解析阶段。
+- 当前日志未提供明确的主文档网络错误、HTTP 状态、TLS 错误或验证码证据；不能断言是反爬、站点故障或应用解析缺陷。网页搜索能看到该作品详情信息，但网页搜索结果不等于 Android WebView 已成功加载章节 DOM。
+- 结论：17K 站点仍未通过；真实 Android WebView 小说网站 App 级通过数仍为 0。API28 两项通过仅是同一 instrumentation 中的其他回归；API35 未执行。不得把本次失败归咎于 PPRule XPath，也不得放宽 readyState/正文质量门槛或伪造站点通过。
+- 下一步：保持生产捕获门槛不变，补充可观测的主文档加载生命周期/错误证据（onPageStarted、onPageFinished、主框架网络/HTTP/TLS 错误与页面进度），再决定这是 CI 网络/站点加载阻断还是需要修复 WebView 生命周期接线；只有 DOM 完整后才继续验证正文提取、第二章交叉验证、规则持久化及 Canvas 交接。仍不访问停用服务器/私有 API，不绕过登录、VIP、付费或验证码，不启动第二层验收。
+
+---
+
 # 第五类专属编号 165｜17K 真实 Android WebView 双章节净化验证（2027-01-02）
 
 - 在既有 `BadcatWapWebViewEndToEndTest` 中新增真实公网页面测试，保留原有本地 HTML fixture 回归。测试通过生产 `WebViewActivity` 直接加载两个公开、非 VIP 的 17K 章节页：`https://www.17k.com/chapter/3690410/50802388.html`（《监控里多了一个我》首章）与 `https://www.17k.com/chapter/3690410/50806492.html`（同书最新章）。两页已分别人工打开确认可读正文，均显示独立章节标题/正文及“编辑推荐榜”推荐区。
