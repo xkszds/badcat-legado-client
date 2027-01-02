@@ -1,3 +1,10 @@
+# 第五类专属编号 195｜阻止片段跳转和查询重排冒充同章续页（2027-01-03，待 CI）
+
+- 静态复核 #193 的同章 URL 门禁发现两个边界：仅改变 fragment 的 URL 会被当作新续页；同一组 query 参数仅调整顺序时，解析后的参数 map 相同，旧逻辑也会接受。两者都可能把同一正文重复装入分页队列。
+- 修复统一分页身份判断：完全相同的原始 URL 仍可作为合并序列的首个页面；续页 URL 不允许携带 fragment；同 path 续页必须且只能改变一个明确分页 query 参数；不同 path 只允许数字页后缀变化且 query 完全不变。保留跨 origin、跨章节路径及章节身份 query 变化拒绝。
+- 新增 JSON nextPageUrl、fragment、query 重排拒绝回归，并保留数字页后缀正向样本。未放宽安全边界、未改五章验收门槛。上一 SHA adf5658dee6ceba546ace7f40a7f5d70ccc172f4 第一层 #705 的 integration-contract step 已通过，App JVM suite 尚在运行；新 SHA 将重新执行第一层及第五类 API28/API35 E2E，旧 SHA 结果不作为新 SHA 通过证据。
+- 第二层八大类验收不启动；不访问停用服务器/私有 API，不绕过登录/VIP/付费/验证码，不修改原版 APK/DEX/原始数据或 workflow。
+
 # 第五类专属编号 194｜校准动态捕获生产链源码契约回归（2027-01-03，待 CI）
 
 - 第一层 run 53333802709（SHA 12b3667392bf542d96c09d11ca280079fea9beb2）完成 1,885 项 App JVM 测试，其中 6 项失败，全部集中在 BadcatWapProductionChainContractTest 的旧源码字符串断言：作者回退仍假定无条件继承旧选书；DOM 重试上限仍写死为 5；目录章节关联仍检查旧变量 url；详情解析仍假定 html 非空；独立章节 handoff 仍假定 Activity extra 在当前分支直接使用 url；独立章节识别仍假定 html 非空。逐项对照当前生产调用链后，校准断言以锁定现有安全边界，不改生产行为、不删测试、不降低功能门槛。

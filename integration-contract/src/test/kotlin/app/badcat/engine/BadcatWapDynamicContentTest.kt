@@ -86,6 +86,37 @@ class BadcatWapDynamicContentTest {
     }
 
     @Test
+    fun rejectsFragmentAndReorderedQueryUrlsAsContinuationPages() {
+        val current = "https://book.example/read?id=1&page=1"
+        val fragmentUrl = assertIs<EngineResult.Success<List<String>>>(
+            BadcatWapDynamicContent.extractJsonNextPageUrls(
+                "https://book.example/chapter/1",
+                listOf("""{"nextPageUrl":"#page2"}"""),
+            ),
+        ).value
+        assertEquals(emptyList(), fragmentUrl)
+        assertTrue(
+            !BadcatWapDynamicContent.isSameOriginSameChapterPage(
+                "https://book.example/chapter/1",
+                "https://book.example/chapter/1#page2",
+            ),
+        )
+        val reorderedQuery = assertIs<EngineResult.Success<List<String>>>(
+            BadcatWapDynamicContent.extractJsonNextPageUrls(
+                current,
+                listOf("""{"nextPageUrl":"?page=1&id=1"}"""),
+            ),
+        ).value
+        assertEquals(emptyList(), reorderedQuery)
+        assertTrue(
+            BadcatWapDynamicContent.isSameOriginSameChapterPage(
+                "https://book.example/chapter/3.html",
+                "https://book.example/chapter/3_page2.html",
+            ),
+        )
+    }
+
+    @Test
     fun mergesOnlySameChapterPagesAndStripsKnownPageCounters() {
         val merged = assertIs<EngineResult.Success<BadcatWapDynamicContent.ChapterPage>>(
             BadcatWapDynamicContent.mergeChapterPages(

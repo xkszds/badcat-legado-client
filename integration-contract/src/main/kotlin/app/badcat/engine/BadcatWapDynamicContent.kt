@@ -428,11 +428,16 @@ object BadcatWapDynamicContent {
         pageSuffix.replace(title.trim(), "").replace(Regex("\\s+"), " ").trim()
 
     private fun isLikelySameChapterPageUrl(currentUrl: String, nextUrl: String): Boolean = runCatching {
+        if (currentUrl == nextUrl) return true
         val current = URI(currentUrl).normalize()
         val next = URI(nextUrl).normalize()
+        if (current.rawFragment != null || next.rawFragment != null) return false
+        val currentPath = current.path.orEmpty()
+        val nextPath = next.path.orEmpty()
+        val samePath = currentPath == nextPath
         val pageSuffix = Regex("""(?i)(?:[_-](?:page)?\d+)(?=\.[^/]+$|$)""")
-        val samePathIdentity = current.path == next.path ||
-            pageSuffix.replace(current.path.orEmpty(), "") == pageSuffix.replace(next.path.orEmpty(), "")
+        val samePathIdentity = samePath ||
+            pageSuffix.replace(currentPath, "") == pageSuffix.replace(nextPath, "")
         if (!samePathIdentity) return false
         val paginationKeys = setOf("page", "p", "pageno", "pagenum", "pageindex", "chapterpage", "cp")
         fun queryParameters(uri: URI): Map<String, List<String>> =
@@ -443,7 +448,11 @@ object BadcatWapDynamicContent {
         val currentQuery = queryParameters(current)
         val nextQuery = queryParameters(next)
         val changedKeys = (currentQuery.keys + nextQuery.keys).filter { currentQuery[it] != nextQuery[it] }
-        changedKeys.isEmpty() || (changedKeys.size == 1 && changedKeys.single() in paginationKeys)
+        if (samePath) {
+            changedKeys.size == 1 && changedKeys.single() in paginationKeys
+        } else {
+            changedKeys.isEmpty()
+        }
     }.getOrDefault(false)
 
     private fun resolveRelativeUrl(baseUrl: String, href: String): URI? = runCatching {
