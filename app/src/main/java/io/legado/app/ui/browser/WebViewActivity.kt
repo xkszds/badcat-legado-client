@@ -480,6 +480,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             super.onProgressChanged(view, newProgress)
             binding.progressBar.setDurProgress(newProgress)
             binding.progressBar.gone(newProgress == 100)
+            if (isLive17kDiagnosticSession(view?.url)) {
+                android.util.Log.i(
+                    "BadcatWapLoad",
+                    "progress=$newProgress url=${view?.url}",
+                )
+            }
         }
 
         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
@@ -560,6 +566,9 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
 
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            if (isLive17kDiagnosticSession(url)) {
+                android.util.Log.i("BadcatWapLoad", "onPageStarted url=$url")
+            }
             wapDocumentGeneration++
             wapBridgeDocumentUrl = null
             wapSearchScriptDocumentUrl = null
@@ -584,6 +593,12 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
         }
         
         override fun onPageFinished(view: WebView?, url: String?) {
+            if (isLive17kDiagnosticSession(url)) {
+                android.util.Log.i(
+                    "BadcatWapLoad",
+                    "onPageFinished url=$url progress=${view?.progress} title=${view?.title}",
+                )
+            }
             super.onPageFinished(view, url)
             // The document created after onPageStarted may replace its injected globals.
             view?.evaluateJavascript(basicJs, null)
@@ -633,6 +648,13 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
                     }
                 }
             }
+        }
+
+        private fun isLive17kDiagnosticSession(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            val host = runCatching { Uri.parse(url).host?.lowercase() }.getOrNull()
+            return host in setOf("www.17k.com", "h5.17k.com") &&
+                intent.getStringExtra("title") == "第五类真实小说网站 WebView 验证"
         }
 
         private fun captureBadcatWapPage(view: WebView, url: String) {
@@ -901,12 +923,46 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
         }
 
+        override fun onReceivedError(
+            view: WebView?,
+            request: WebResourceRequest?,
+            error: android.webkit.WebResourceError?
+        ) {
+            if (request?.isForMainFrame == true && isLive17kDiagnosticSession(request.url.toString())) {
+                android.util.Log.e(
+                    "BadcatWapLoad",
+                    "mainFrameError url=${request.url} code=${error?.errorCode} description=${error?.description}",
+                )
+            }
+            super.onReceivedError(view, request, error)
+        }
+
+        override fun onReceivedHttpError(
+            view: WebView?,
+            request: WebResourceRequest?,
+            errorResponse: android.webkit.WebResourceResponse?
+        ) {
+            if (request?.isForMainFrame == true && isLive17kDiagnosticSession(request.url.toString())) {
+                android.util.Log.e(
+                    "BadcatWapLoad",
+                    "mainFrameHttpError url=${request.url} status=${errorResponse?.statusCode} reason=${errorResponse?.reasonPhrase}",
+                )
+            }
+            super.onReceivedHttpError(view, request, errorResponse)
+        }
+
         @SuppressLint("WebViewClientOnReceivedSslError")
         override fun onReceivedSslError(
             view: WebView?,
             handler: SslErrorHandler?,
             error: SslError?
         ) {
+            if (isLive17kDiagnosticSession(view?.url)) {
+                android.util.Log.e(
+                    "BadcatWapLoad",
+                    "mainFrameSslError url=${view?.url} primaryError=${error?.primaryError} certificate=${error?.certificate}",
+                )
+            }
             handler?.proceed()
         }
 
