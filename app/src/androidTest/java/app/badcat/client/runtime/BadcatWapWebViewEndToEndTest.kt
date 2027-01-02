@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
+import android.webkit.WebView
 import app.badcat.client.BadcatWapReaderActivity
 import app.badcat.engine.BadcatWapRuleCandidateAnalyzer
 import app.badcat.engine.ChapterContent
@@ -19,6 +20,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.runner.RunWith
 
 /**
@@ -218,10 +222,12 @@ class BadcatWapWebViewEndToEndTest {
         var readerActivity: BadcatWapReaderActivity? = null
         try {
             readerActivity = instrumentation.waitForMonitorWithTimeout(monitor, 90_000) as? BadcatWapReaderActivity
-            assertNotNull(
-                "The production WebView did not capture and hand the live chapter to Canvas: $url",
-                readerActivity,
-            )
+            if (readerActivity == null) {
+                throw AssertionError(
+                    "The production WebView did not capture and hand the live chapter to Canvas: $url; " +
+                        "live DOM diagnostics: ${inspectLiveWebView(scenario)}",
+                )
+            }
             val detailUrl = readerActivity!!.intent
                 .getStringExtra(BadcatWapReaderActivity.EXTRA_DETAIL_URL).orEmpty()
             val chapterUrl = readerActivity!!.intent
@@ -249,6 +255,41 @@ class BadcatWapWebViewEndToEndTest {
             scenario.close()
             instrumentation.removeMonitor(monitor)
         }
+    }
+
+    private fun inspectLiveWebView(scenario: ActivityScenario<WebViewActivity>): String {
+        val result = AtomicReference("WebView diagnostics unavailable")
+        val completed = CountDownLatch(1)
+        runCatching {
+            scenario.onActivity { activity ->
+                val field = WebViewActivity::class.java.getDeclaredField("currentWebView")
+                field.isAccessible = true
+                val webView = field.get(activity) as WebView
+                val script = """
+                    (function() {
+                      var body = document.body ? (document.body.innerText || document.body.textContent || '') : '';
+                      return JSON.stringify({
+                        href: location.href,
+                        title: document.title,
+                        readyState: document.readyState,
+                        bodyTextLength: body.length,
+                        bodyTextPreview: body.slice(0, 1200),
+                        htmlLength: document.documentElement ? document.documentElement.outerHTML.length : 0
+                      });
+                    })()
+                """.trimIndent()
+                webView.evaluateJavascript(script) { value ->
+                    result.set(value ?: "DOM snapshot returned null")
+                    completed.countDown()
+                }
+            }
+            if (!completed.await(12, TimeUnit.SECONDS)) {
+                result.set("DOM snapshot timed out after 12 seconds")
+            }
+        }.onFailure { error ->
+            result.set("DOM snapshot failed: ${error.javaClass.simpleName}: ${error.message}")
+        }
+        return result.get()
     }
 
     private fun openDetailPage(context: Context, url: String, html: String) {

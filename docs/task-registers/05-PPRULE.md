@@ -1111,3 +1111,15 @@
 - 本次失败在第一章 Canvas handoff URL 检查阶段，第二章未打开；正文提取长度/标题、推荐区排除、跨章 XPath 验证、规则持久化尚未获得本次真实站点证据。当前 App 级真实站点通过数仍为 0。
 - 仅修改 Android instrumentation 测试与第五类 quick-start/专属登记；不修改 workflow、生产解析器、Legado 书源链或原版 APK/DEX/原始数据。未访问停用服务器，未绕过登录/VIP/验证码。新 SHA 的 WebView E2E 自动触发后，必须分别核对 API28/API35 的真实结果；不启动第二层八类验收。
 - 下一编号 167。
+
+
+---
+
+# 第五类专属编号 167｜诊断 17K 未触发 Canvas 的真实 WebView 状态（2027-01-02）
+
+- run `53227178998`（SHA `acc44160258c86be3225729631ab486ed8eddb0e`）完成后，API28 真实站点用例等待 90 秒未发现 `BadcatWapReaderActivity`。SDK、KVM、Gradle、instrumentation 编译成功；API28 三项中两项通过；API35 被跳过。
+- 该失败发生在 Canvas Activity 监测断言处，早于章节交接 URL、正文内容长度、推荐区排除、第二章验证及规则持久化断言。不能推断为 Host 问题（该断言已修正），也不能据此推断为反爬。
+- #167 在 Activity 未启动时读取当前生产 WebView DOM 快照，记录最终 URL、document.title、document.readyState、正文文本长度/前 1200 字符和 HTML 长度；只改 instrumentation 失败诊断与本专属登记，不改变生产行为和验收门槛。
+- 下一步根据 DOM 快照判断：页面未完成加载/被替换、正文为空或挑战页、章节正文已加载但识别未触发、解析失败。不得以弱化正文识别/Canvas 门槛来换取通过。
+- 当前真实站点通过数 0；API35 未执行；未访问停用服务器或私有 API，未登录/绕过付费/VIP/验证码。
+- 下一编号 168。
