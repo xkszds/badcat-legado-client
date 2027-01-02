@@ -234,7 +234,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
     @Test
     fun recognizesCurrentKnowPathsWorkChapterRouteAndUsesChapterHeading() {
         val workSlug = "苍山血脉"
-        val chapterSlugs = listOf("第一章南诏最后的雪", "第二章宫门之夜")
+        val chapterSlugs = listOf("第一章南诏最后的雪", "第二章宫门之夜", "第三章雪夜古道")
         fun page(index: Int): SourceDocument {
             val previous = if (index == 0) "" else
                 """<a href="/works/$workSlug/chapters/${chapterSlugs[index - 1]}/">上一章</a>"""

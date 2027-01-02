@@ -7,7 +7,7 @@
 
 知途当前公开阅读入口核验：
 - 当前正式入口为 https://www.knowpaths.com/works/{work}/chapters/{chapter}/。作品《苍山血脉》第 1–5 章公开页面可读，目录标记免费；页面结构为作品 h1、编号章节 h2、独立正文和章节导航。旧 stories.knowpaths.com/read 路由不再用于 E2E。
-- #176 增加正式路由的 DOM 后置章节识别、按作品 slug 隔离规则、章节标题/书名提取优先级和单元回归。正式章节识别仍要求正文候选及同作品下一章导航。
+- #176 增加正式路由的 DOM 后置章节识别、按作品 slug 隔离规则、章节标题/书名提取优先级和单元回归。正式章节识别仍要求正文候选及同作品下一章导航。单元 fixture 为第二章补齐第三章导航目标，避免测试数据缺失 next link。
 
 诊断：
 - 无 Canvas handoff 时输出 heading、章节导航 href、URL/DOM 识别结果及候选摘要；不记录正文或完整 DOM。
