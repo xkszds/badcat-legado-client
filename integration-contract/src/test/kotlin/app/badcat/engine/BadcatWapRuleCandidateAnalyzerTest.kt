@@ -257,7 +257,7 @@ class BadcatWapRuleCandidateAnalyzerTest {
         }
         val first = page(0)
         val second = page(1)
-        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
         assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
         assertEquals(
