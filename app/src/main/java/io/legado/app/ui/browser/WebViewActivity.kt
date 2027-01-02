@@ -710,6 +710,23 @@ class WebViewActivity : VMBaseActivity<ActivityWebViewBinding, WebViewModel>() {
             }
             super.onPageStarted(view, url, favicon)
             currentWebView.evaluateJavascript(basicJs, null)
+            if (view != null && !url.isNullOrBlank() &&
+                (url.startsWith("https://") || url.startsWith("http://"))
+            ) {
+                val selected = viewModel.badcatWapPageContext
+                val selectedContextMatchesUrl = selected?.let {
+                    it.targetUrl == url || it.detailUrl == url
+                } == true
+                val knownDetailUrl = BadcatWapPageSessionRegistry.findDetailUrlForChapter(url)
+                val explicitChapterUrl = app.badcat.engine.BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(url)
+                if (knownDetailUrl != null || explicitChapterUrl || selectedContextMatchesUrl) {
+                    val observerScript = badcatWapDynamicObserverScript.replace(
+                        "__BADCAT_ALLOW_AUTO_SCROLL__",
+                        "false",
+                    )
+                    view.evaluateJavascript(guardWapScript(url, observerScript), null)
+                }
+            }
         }
         
         override fun onPageFinished(view: WebView?, url: String?) {
