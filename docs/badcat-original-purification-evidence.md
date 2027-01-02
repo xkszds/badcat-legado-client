@@ -660,3 +660,8 @@ The Android runtime and source integration are implemented but have not yet been
 
 ---
 
+
+
+## 2027-01-02｜第五类 #153：API 28 TextPaint 方法门槛
+
+WebView E2E #21 在 API 28 真正安装并启动 app 后，唯一测试在 `LegadoPageTextPaintMetrics.capture` 因 `TextPaint.getWordSpacing()` 不存在而崩溃。KVM 及 APK 安装链路已不再是此次失败原因。`wordSpacing` getter 和 setter 的兼容门槛从 API 26 修正为 API 29；API 28 不访问这两个方法。待新 SHA 的 API 28/API 35 E2E 复验后再记录最终结果。

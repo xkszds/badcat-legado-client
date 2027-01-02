@@ -1049,3 +1049,10 @@
 - 生产实现已将 archive URI 持久化作为 `commitLocalBookImport` 的 `persistArchiveUri` 回调注入，并在 Room 事务内通过 `archiveUri?.let { persistArchiveUri(book, it) }` 执行；原断言未跟随该事务抽象，属于测试契约过期，不是生产归档映射缺失。
 - 回归现检查默认回调确实调用 `target.persistArchiveUri(resolved)`，并检查事务内调用点；保留归档 staging、AtomicFile 发布、Book/TOC/URI 事务顺序及恢复路径断言。未删除/跳过测试，未改生产实现。
 - 新提交将自动触发第一层 CI；只有新 SHA 的完整 JUnit 报告可确认修复结果。未启动第二层八类验收、未修改 workflow、未访问停用服务器或原版 APK/DEX/原始数据。
+
+
+## 2027-01-02｜第五类 #153：修复 API 28 TextPaint wordSpacing 兼容性
+
+- WebView E2E #21（SHA `0db37b07ace8753da90eaa781e3732bdfc9ca870`）已通过 KVM 权限步骤、Gradle、instrumentation 编译及 API 28 APK 安装/启动，随后唯一测试因 `NoSuchMethodError: TextPaint.getWordSpacing()` 崩溃。
+- 根因：`LegadoPageTextPaintMetrics` 对 `TextPaint.wordSpacing` 的 getter/setter 使用 API 26 guard；API 28 系统没有该方法。将读取和恢复统一改为 `Build.VERSION.SDK_INT >= 29`，API 28 返回/保留 null；不改变 API 29+ 的字距行为。
+- 新提交将自动重新运行第一层 CI 和第五类 WebView E2E；以 API 28/API 35 instrumentation 结果确认，不以编译成功代替运行时通过。
