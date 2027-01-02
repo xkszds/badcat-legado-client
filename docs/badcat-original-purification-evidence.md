@@ -1,3 +1,10 @@
+## 2027-01-02 | #180 修正好心情 query 章节路由的规则存储作用域（待 CI）
+
+- #179 第一层 run 53295116527 在 integration-contract 1416 项中 1 项失败：好心情章节路由回归期望 Host 级 key，实际得到 www.goodmood.asia#content-work:novel。
+- 根因是通用 /novel/{workSlug} 两段式路由分支把 /novel/chapter?id=... 的固定章节端点误当作作品 slug。#180 在通用作品路由前显式归类该 query endpoint 为 Host 级规则作用域，并保留真实作品 slug 路由的按作品隔离；补充回归断言。
+- #179 第五类 E2E run 53295116505 instrumentation 编译成功，API28 当时仍在运行、API35 pending；不能据此登记好心情通过。#180 新 SHA 第一层与 API28/API35 E2E 结果待实际验证。
+- 不改变真实站点五章正文、标题、排噪、XPath 跨页、规则持久化和 Canvas handoff 门槛；不访问停用服务器/私有 API，不启动第二层验收。
+
 ## 2027-01-02 | #179 增加好心情原创文学五章真实 WebView 验证（待 CI）
 
 - #178 第一层 run 53291781479 成功；第五类 run 53291781505 的 API28 与 API35 两个真实 emulator step 均成功，每端 instrumentation 6 项测试、0 失败、0 跳过。

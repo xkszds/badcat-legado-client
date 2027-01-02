@@ -349,6 +349,13 @@ class BadcatWapRuleCandidateAnalyzerTest {
         assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(
             "https://www.goodmood.asia/novel?id=22052",
         ))
+        // A genuine work-slug route must retain its per-work isolation.
+        assertEquals(
+            "www.goodmood.asia#content-work:example",
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(
+                "https://www.goodmood.asia/novel/example",
+            ),
+        )
     }
 
     @Test

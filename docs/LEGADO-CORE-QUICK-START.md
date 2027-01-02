@@ -1,4 +1,11 @@
-## 2027-01-02 | 第五类 #179 增加好心情原创文学五章真实 WebView 样本（待 CI）
+## 2027-01-02 | 第五类 #180 修正好心情 query 章节路由的规则存储作用域（待 CI）
+
+- #179 第一层 run 53295116527（SHA eb8ca7195d681ec601d5e1878afd9a1f7512abbf）失败：integration-contract 1416 项中 1 项失败，失败测试为 recognizesGoodMoodArchiveChapterQueryRoutesAndKeepsOneHostLearningScope。
+- 精确原因：/novel/chapter?id=... 被通用两段式 NovelStella 作品 slug 规则误分类，实际 storage key 为 www.goodmood.asia#content-work:novel，而该站共用 query endpoint 应使用 Host 级 key www.goodmood.asia。不是章节 URL 识别失败，也不是 API28 兼容问题。
+- #180 在通用 /novel/{workSlug} 规则前显式排除 /novel/chapter 查询章节端点，保持其 Host 级学习作用域；保留真正 /novel/{workSlug} 路由的按作品隔离，并增加回归断言。没有放宽正文或五章验收条件。
+- #179 第五类 E2E run 53295116505 的 instrumentation 编译成功，API28 仍在运行，API35 尚待执行；不得把好心情记为通过。#180 新 SHA 将自动触发第一层与第五类 E2E，按精确 SHA 分别检查。
+- 不访问停用服务器/私有 API，不绕过登录/VIP/验证码，不启动第二层八类验收，不修改原版 APK/DEX/原始数据。
+
 
 - #178 已通过：第一层 run 53291781479（SHA a608d709de0a6e2e9b06221c977cc04b4bec6fe6）成功；第五类 run 53291781505 的 API28、API35 两步均执行成功，每端 6 项 instrumentation 测试均 0 失败、0 跳过。
 - #178 的三站连续五章结果均通过双 API：17K、知途、逐浪。API35 日志还确认 17K 第五章生产捕获出现瞬时空 DOM 时，已验证规则仍保留，后续独立 DOM 检查和五页跨页验证成功。

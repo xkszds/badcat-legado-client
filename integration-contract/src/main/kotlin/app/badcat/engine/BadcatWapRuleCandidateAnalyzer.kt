@@ -216,6 +216,12 @@ object BadcatWapRuleCandidateAnalyzer {
             parts[2].equals("chapters", ignoreCase = true) &&
             parts[1].length in 2..160 && parts[3].length in 2..200
         ) return host + "#content-work:" + parts[1].lowercase()
+        // /novel/chapter is a shared query-parameter chapter endpoint, not a
+        // NovelStella-style /novel/{workSlug} route. Keep its generated rule
+        // scoped to the host instead of treating "chapter" as a work slug.
+        if (parts.size == 2 && parts[0].equals("novel", ignoreCase = true) &&
+            parts[1].equals("chapter", ignoreCase = true)
+        ) return host
         if (parts.size == 2 && parts.all { it.matches(Regex("[a-z0-9-]+", RegexOption.IGNORE_CASE)) })
             return "$host#content-work:${parts[0].lowercase()}"
         val dated = parts.size == 4 && parts[0].matches(Regex("\\d{4}")) &&
