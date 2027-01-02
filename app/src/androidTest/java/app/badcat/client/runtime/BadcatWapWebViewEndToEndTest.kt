@@ -289,8 +289,8 @@ class BadcatWapWebViewEndToEndTest {
                 samples += sample
                 val content = sample.second
                 assertTrue(
-                    "$siteName chapter ${index + 1} must yield at least 500 characters of novel正文; actual=${content.text.length}",
-                    content.text.length >= 500,
+                    "$siteName chapter ${index + 1} must yield at least 1,000 characters of novel正文; actual=${content.text.length}",
+                    content.text.length >= 1_000,
                 )
                 assertTrue("$siteName chapter ${index + 1} title must not be blank", content.title.isNotBlank())
                 if (expectedTitleFragments[index].isNotBlank()) {
@@ -342,6 +342,11 @@ class BadcatWapWebViewEndToEndTest {
                 }
             }
 
+            val totalBodyChars = samples.sumOf { it.second.text.length }
+            assertTrue(
+                "$siteName five consecutive chapters must yield at least 5,000 total novel characters; actual=$totalBodyChars",
+                totalBodyChars >= 5_000,
+            )
             assertTrue("$siteName must visit five distinct consecutive chapter URLs", samples.map { it.first }.distinct().size == 5)
             val actualHosts = samples.map { Uri.parse(it.first).host?.lowercase().orEmpty() }.distinct()
             assertTrue("$siteName must keep all five samples on one exact canonical Host", actualHosts.size == 1)
