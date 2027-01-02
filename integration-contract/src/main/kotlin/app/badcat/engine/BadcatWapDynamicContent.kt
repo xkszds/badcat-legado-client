@@ -214,7 +214,7 @@ object BadcatWapDynamicContent {
                     if (normalized in keys && value.isJsonPrimitive && value.asJsonPrimitive.isString) {
                         val raw = value.asString.trim()
                         val target = runCatching { resolveRelativeUrl(documentUrl, raw)?.normalize()?.toString() }.getOrNull()
-                        if (!target.isNullOrBlank() && normalizedOrigin(target) == origin && target != documentUrl) {
+                        if (!target.isNullOrBlank() && normalizedOrigin(target) == origin && target != documentUrl && isLikelySameChapterPageUrl(documentUrl, target)) {
                             results += target
                         }
                     }
@@ -244,6 +244,7 @@ object BadcatWapDynamicContent {
         val merged = StringBuilder()
         pages.forEach { page ->
             if (!isSafeHttpUrl(page.url) || normalizedOrigin(page.url) != expectedOrigin ||
+                !isLikelySameChapterPageUrl(chapterUrl, page.url) ||
                 normalizePageTitle(page.title) != expectedTitle
             ) return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE, "Pagination crossed a chapter title or origin boundary",
@@ -287,6 +288,7 @@ object BadcatWapDynamicContent {
         var documentComplete = true
         pages.forEachIndexed { index, (url, content) ->
             if (!isSafeHttpUrl(url) || normalizedOrigin(url) != origin ||
+                !isLikelySameChapterPageUrl(chapterUrl, url) ||
                 normalizePageTitle(content.title) != title
             ) return EngineResult.Failure(
                 EngineErrorCode.UNSUPPORTED_RULE, "Same-chapter content crossed an origin or chapter-title boundary",
@@ -412,6 +414,14 @@ object BadcatWapDynamicContent {
 
     fun normalizePageTitle(title: String): String =
         pageSuffix.replace(title.trim(), "").replace(Regex("\\s+"), " ").trim()
+
+    private fun isLikelySameChapterPageUrl(currentUrl: String, nextUrl: String): Boolean = runCatching {
+        val current = URI(currentUrl).normalize()
+        val next = URI(nextUrl).normalize()
+        if (current.path == next.path) return true
+        val pageSuffix = Regex("""(?i)(?:[_-](?:page)?\d+)(?=\.[^/]+$|$)""")
+        pageSuffix.replace(current.path.orEmpty(), "") == pageSuffix.replace(next.path.orEmpty(), "")
+    }.getOrDefault(false)
 
     private fun resolveRelativeUrl(baseUrl: String, href: String): URI? = runCatching {
         val base = URI(baseUrl)
