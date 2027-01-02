@@ -1,3 +1,13 @@
+# 第五类专属编号 173｜API28/API35 WebView E2E 独立执行（2027-01-02）
+
+- 用户明确授权修改第五类 CI workflow。当前 workflow 两个 emulator step 默认串行，API28 失败会使 API35 step 自动 skipped，无法区分 API35 自身结果。
+- 在 API35 step 添加 `if: ${{ !cancelled() }}`，让其在 API28 失败后仍执行；只有整条 workflow 被取消时才跳过。没有使用 `always()`，避免取消后仍继续启动昂贵模拟器。
+- 两端仍运行相同的 `:app:connectedDebugAndroidTest` instrumentation 类，API 版本分别保持 28/35；没有删测试、改变断言、允许失败、修改生产解析门槛或改变真实站点通过标准。Job 只要任一 API 失败仍然失败；artifact 上传逻辑保持不变。
+- 本次 workflow 修改本身命中该 workflow 的 push path，提交后应自动触发第五类 E2E。必须按新 SHA 检查 API28 与 API35 两个 step 是否都实际执行，并分别检查测试结果和证据 artifact。第一层 CI 不由本次 workflow-only path 触发；第二层八类验收不启动。
+- 未访问停用服务器/私有 API，未构建 APK，未修改原版 APK/DEX/原始数据。
+
+---
+
 # 第五类专属编号 172｜诊断 API35 真实 17K 正文 XPath 双页验证失败（2027-01-02）
 
 - 第五类 E2E #31（run `53229997124`，SHA `1edb9d415b0d6af8620ca901c00e9a6ba9b91095`）已通过 SDK/KVM/Gradle、主 APK 与 AndroidTest instrumentation 编译。API28 的三项测试全部通过，其中真实 17K 双章节测试通过；API35 的两项既有测试通过，真实 17K 测试在最后的 verified content XPath 持久化断言失败。第一层 #680（run `53229997092`）成功，完整 App JVM 单元测试通过。

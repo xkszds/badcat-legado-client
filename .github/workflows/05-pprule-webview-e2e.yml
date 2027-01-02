@@ -88,7 +88,9 @@ jobs:
             adb shell settings put global package_verifier_enable 0
             adb shell settings put global verifier_verify_adb_installs 0
             gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.badcat.client.runtime.BadcatWapWebViewEndToEndTest
+      # Keep API 35 independent: run it after API 28 fails, but not after cancellation.
       - name: Run real WebView PPRule E2E on API 35
+        if: ${{ !cancelled() }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
