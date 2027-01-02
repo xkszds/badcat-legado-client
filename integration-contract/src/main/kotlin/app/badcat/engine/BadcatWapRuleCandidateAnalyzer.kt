@@ -53,7 +53,12 @@ object BadcatWapRuleCandidateAnalyzer {
         val hasChapterQuery = Regex(
             """(?:^|[&;])(?:chapterid|chapter_id|chapter|episodeid|episode_id|ep|cid)=([^&;]+)""",
         ).containsMatchIn(query)
-        return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery
+        // Some Chinese mobile novel sites use /{numericBookId}/{numericChapterId}.html.
+        // The opened DOM must still pass the separate heading, same-book navigation and body checks.
+        val numericBookChapterRoute = segments.size == 2 &&
+            segments[0].matches(Regex("""\d{4,12}""")) &&
+            segments[1].matches(Regex("""\d{1,12}\.html"""))
+        return hasNamedSegment || hasPrefixedChapterFile || hasChapterQuery || numericBookChapterRoute
     }
 
     /** Recognize only the two observed non-standard standalone chapter layouts from the opened DOM. */
@@ -110,7 +115,34 @@ object BadcatWapRuleCandidateAnalyzer {
                         .replace(Regex("""-\d{1,3}$"""), "")
                     targetSeries == currentSeriesSlug
                 }
-            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink
+            // Zhulang-style mobile routes use /{bookId}/{chapterId}.html. Require
+            // a numbered Chinese chapter heading and both previous/next links to
+            // same-book chapter documents; a numeric URL or long body alone is not enough.
+            val numericBookChapterRoute = segments.size == 2 &&
+                segments[0].matches(Regex("""\d{4,12}""")) &&
+                segments[1].matches(Regex("""\d{1,12}\.html"""))
+            val numberedChineseChapterTitle = Regex(
+                """^第[0-9零一二三四五六七八九十百千万]+[章节回卷].{0,160}$""",
+            ).containsMatchIn(heading)
+            fun isSameBookChapterLink(anchor: org.jsoup.nodes.Element): Boolean {
+                val target = safeTocTarget(base, anchor.attr("href"), host) ?: return false
+                if (target == document.url) return false
+                val targetSegments = runCatching {
+                    URI(target).path.orEmpty().split('/').filter(String::isNotBlank)
+                }.getOrNull() ?: return false
+                return targetSegments.size == 2 &&
+                    targetSegments[0] == segments[0] &&
+                    targetSegments[1].matches(Regex("""\d{1,12}\.html"""))
+            }
+            val hasPreviousChapterLink = anchors.any { anchor ->
+                anchor.text().trim().contains("上一章") && isSameBookChapterLink(anchor)
+            }
+            val hasNextChapterLink = anchors.any { anchor ->
+                anchor.text().trim().contains("下一章") && isSameBookChapterLink(anchor)
+            }
+            val numericBookChapter = numericBookChapterRoute && numberedChineseChapterTitle &&
+                hasPreviousChapterLink && hasNextChapterLink
+            (novelSlugRoute && bookBreadcrumb != null) || nextChapterLink || numericBookChapter
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

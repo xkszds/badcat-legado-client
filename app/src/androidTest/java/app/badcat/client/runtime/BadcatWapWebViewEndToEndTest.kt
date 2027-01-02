@@ -142,83 +142,205 @@ class BadcatWapWebViewEndToEndTest {
                 Uri.parse("http://h5.17k.com/chapter/3690410/50802388.html"),
             ),
         )
+        assertFalse(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("https://h5.17k.com/chapter/3690410/50802388.html?chapter=2"),
+            ),
+        )
     }
 
-    private fun isExpected17kChapterHandoff(requested: Uri, actual: Uri): Boolean {
+    private fun isExpected17kChapterHandoff(requested: Uri, actual: Uri): Boolean =
+        isExpectedChapterHandoff(requested, actual, setOf("www.17k.com" to "h5.17k.com"))
+
+    private fun isExpectedChapterHandoff(
+        requested: Uri,
+        actual: Uri,
+        allowedHostRedirects: Set<Pair<String, String>> = emptySet(),
+    ): Boolean {
         val requestedHost = requested.host?.lowercase() ?: return false
         val actualHost = actual.host?.lowercase() ?: return false
-        val sameOrCanonicalHost = requestedHost == actualHost ||
-            (requestedHost == "www.17k.com" && actualHost == "h5.17k.com")
+        val sameOrApprovedHost = requestedHost == actualHost ||
+            (requestedHost to actualHost) in allowedHostRedirects
         val requestedPort = requested.port.takeIf { it >= 0 } ?: 443
         val actualPort = actual.port.takeIf { it >= 0 } ?: 443
         return requested.scheme.equals("https", ignoreCase = true) &&
             actual.scheme.equals("https", ignoreCase = true) &&
-            sameOrCanonicalHost &&
+            sameOrApprovedHost &&
             requestedPort == actualPort &&
-            requested.path == actual.path
+            requested.path == actual.path &&
+            requested.query == actual.query &&
+            requested.fragment == actual.fragment
     }
 
     @Test
-    fun live17kPublicChapterPagesLearnAndPersistAContentRuleBeforeCanvasHandoff() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        // Both URLs were opened as public, non-VIP chapter pages during the 2027-01-02
-        // site review. They share a book and Host but are distinct chapter documents.
-        val firstUrl = "https://www.17k.com/chapter/3690410/50802388.html"
-        val secondUrl = "https://www.17k.com/chapter/3690410/50806492.html"
-        val storageKey = BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(firstUrl)
-            ?: throw AssertionError("The fixed public 17K chapter URLs must have a safe rule key")
-        assertTrue(
-            "Both live samples must share the same content-rule scope",
-            storageKey == BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(secondUrl),
+    fun queryRoutedChapterHandoffMustPreserveTheSelectedChapter() {
+        val requested = Uri.parse("https://stories.knowpaths.com/read/?chapter=85&story=75")
+        assertTrue(isExpectedChapterHandoff(
+            requested,
+            Uri.parse("https://stories.knowpaths.com/read/?chapter=85&story=75"),
+        ))
+        assertFalse(isExpectedChapterHandoff(
+            requested,
+            Uri.parse("https://stories.knowpaths.com/read/?chapter=86&story=75"),
+        ))
+        assertFalse(isExpectedChapterHandoff(
+            requested,
+            Uri.parse("https://other.example/read/?chapter=85&story=75"),
+        ))
+    }
+
+    @Test
+    fun live17kFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
+        verifyLiveNovelSite(
+            siteName = "17K",
+            chapterUrls = listOf(
+                "https://www.17k.com/chapter/3690410/50802388.html",
+                "https://www.17k.com/chapter/3690410/50802389.html",
+                "https://www.17k.com/chapter/3690410/50802392.html",
+                "https://www.17k.com/chapter/3690410/50802394.html",
+                "https://www.17k.com/chapter/3690410/50802396.html",
+            ),
+            expectedTitleFragments = listOf("监控里多了一个我", "少了六十五秒", "程野记得的事", "老魏的日志", "六十四个人"),
+            forbiddenContentFragments = listOf("编辑推荐榜"),
+            allowedHostRedirects = setOf("www.17k.com" to "h5.17k.com"),
         )
+    }
+
+    @Test
+    fun liveKnowPathsFiveConsecutivePublicChaptersLearnAndPersistBeforeCanvasHandoff() {
+        verifyLiveNovelSite(
+            siteName = "知途",
+            chapterUrls = (85..89).map { "https://stories.knowpaths.com/read/?chapter=$it&story=75" },
+            expectedTitleFragments = listOf("", "", "", "", ""),
+            forbiddenContentFragments = listOf("WHAT WOULD YOU LIKE NEXT", "读者下一步"),
+        )
+    }
+
+    @Test
+    fun liveZhulangFiveConsecutiveFreeChaptersLearnAndPersistBeforeCanvasHandoff() {
+        verifyLiveNovelSite(
+            siteName = "逐浪",
+            chapterUrls = listOf(
+                "https://m.zhulang.com/636313/16869.html",
+                "https://m.zhulang.com/636313/17521.html",
+                "https://m.zhulang.com/636313/18877.html",
+                "https://m.zhulang.com/636313/20794.html",
+                "https://m.zhulang.com/636313/21641.html",
+            ),
+            expectedTitleFragments = listOf("涿县之人", "兴山大捷", "阳城纷争一", "阳城纷争二", "智勇来投"),
+            forbiddenContentFragments = listOf("精彩章节正在加载"),
+        )
+    }
+
+    private fun verifyLiveNovelSite(
+        siteName: String,
+        chapterUrls: List<String>,
+        expectedTitleFragments: List<String>,
+        forbiddenContentFragments: List<String> = emptyList(),
+        allowedHostRedirects: Set<Pair<String, String>> = emptySet(),
+    ) {
+        require(chapterUrls.size >= 5 && chapterUrls.size == expectedTitleFragments.size) {
+            "$siteName must provide at least five consecutive chapter samples with matching title expectations"
+        }
+        val requestedHosts = chapterUrls.map { Uri.parse(it).host?.lowercase().orEmpty() }.distinct()
+        assertTrue("$siteName samples must use one exact requested Host", requestedHosts.size == 1)
+        val requestedKeys = chapterUrls.map {
+            BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(it)
+                ?: throw AssertionError("$siteName sample URL has no safe content-rule scope: $it")
+        }
+        assertTrue("$siteName samples must share one rule-learning scope", requestedKeys.distinct().size == 1)
+
+        val cleanupKeys = requestedKeys.toMutableSet()
+        allowedHostRedirects.forEach { (fromHost, toHost) ->
+            chapterUrls.forEach { url ->
+                if (Uri.parse(url).host.equals(fromHost, ignoreCase = true)) {
+                    val redirected = url.replace("://$fromHost/", "://$toHost/")
+                    BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(redirected)?.let(cleanupKeys::add)
+                }
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = context.getSharedPreferences(
             "badcat_wap_verified_pprule_overlay",
             Context.MODE_PRIVATE,
         )
-        preferences.edit().remove(storageKey).commit()
+        preferences.edit().also { editor -> cleanupKeys.forEach(editor::remove) }.commit()
         BadcatWapGeneratedRuleStore.clearForTests()
         BadcatWapPageSessionRegistry.clearForTests()
 
+        val samples = mutableListOf<Triple<String, ChapterContent, SourceDocument>>()
         try {
-            val first = openLivePublicChapter(instrumentation, context, firstUrl)
-            assertTrue("The first live chapter must yield substantial novel text", first.second.text.length >= 500)
-            assertTrue("The first live chapter must have a title", first.second.title.isNotBlank())
-            assertFalse(
-                "The extracted body must not absorb the 17K recommendation section",
-                first.second.text.contains("编辑推荐榜"),
-            )
-
-            val second = openLivePublicChapter(instrumentation, context, secondUrl)
-            assertTrue("The second live chapter must yield substantial novel text", second.second.text.length >= 500)
-            assertTrue("The second live chapter must have a title", second.second.title.isNotBlank())
-            assertFalse(
-                "The extracted body must not absorb the 17K recommendation section",
-                second.second.text.contains("编辑推荐榜"),
-            )
-
-            val firstCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first.third)
-            val secondCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(second.third)
-            val crossPageChecks = (firstCandidates as? EngineResult.Success)?.value.orEmpty().map { candidate ->
-                candidate.xpath to BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(
-                    candidate, listOf(first.third, second.third),
+            chapterUrls.forEachIndexed { index, url ->
+                val sample = openLivePublicChapter(
+                    InstrumentationRegistry.getInstrumentation(),
+                    context,
+                    url,
+                    siteName,
+                    allowedHostRedirects,
                 )
+                samples += sample
+                val content = sample.second
+                assertTrue(
+                    "$siteName chapter ${index + 1} must yield at least 500 characters of novel正文; actual=${content.text.length}",
+                    content.text.length >= 500,
+                )
+                assertTrue("$siteName chapter ${index + 1} title must not be blank", content.title.isNotBlank())
+                if (expectedTitleFragments[index].isNotBlank()) {
+                    assertTrue(
+                        "$siteName chapter ${index + 1} title must match ${expectedTitleFragments[index]}; actual=${content.title}",
+                        content.title.contains(expectedTitleFragments[index], ignoreCase = true),
+                    )
+                }
+                forbiddenContentFragments.forEach { forbidden ->
+                    assertFalse(
+                        "$siteName chapter ${index + 1} must not absorb page noise: $forbidden",
+                        content.text.contains(forbidden, ignoreCase = true),
+                    )
+                }
+                val actualKey = BadcatWapRuleCandidateAnalyzer.contentRuleStorageKey(sample.third.url)
+                    ?: throw AssertionError("$siteName handed-off URL has no safe rule scope: ${sample.third.url}")
+                cleanupKeys += actualKey
+
+                if (index == 0) {
+                    val notYetVerified = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, sample.first)
+                    assertTrue("$siteName must not persist a one-chapter rule", notYetVerified is EngineResult.Success)
+                    assertNull(
+                        "$siteName must not persist a one-chapter rule",
+                        (notYetVerified as EngineResult.Success).value,
+                    )
+                } else {
+                    val verified = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, sample.first)
+                    assertTrue("$siteName must verify and persist after chapter ${index + 1}", verified is EngineResult.Success)
+                    assertNotNull(
+                        "$siteName must retain its verified XPath after chapter ${index + 1}",
+                        (verified as EngineResult.Success).value,
+                    )
+                }
             }
+
+            assertTrue("$siteName must visit five distinct consecutive chapter URLs", samples.map { it.first }.distinct().size == 5)
+            val actualHosts = samples.map { Uri.parse(it.first).host?.lowercase().orEmpty() }.distinct()
+            assertTrue("$siteName must keep all five samples on one exact canonical Host", actualHosts.size == 1)
+
+            val firstCandidates = BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(samples.first().third)
+            val candidates = (firstCandidates as? EngineResult.Success)?.value.orEmpty()
+            assertTrue("$siteName first chapter must expose production content candidates: ${describeCandidates(firstCandidates)}", candidates.isNotEmpty())
+            val crossPageVerified = candidates.any { candidate ->
+                val result = BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, samples.map { it.third })
+                result is EngineResult.Success && result.value
+            }
+            assertTrue("$siteName must verify a stable XPath against all five consecutive chapter DOMs", crossPageVerified)
+
             android.util.Log.i(
                 "BadcatWapRuleDiag",
-                "firstUrl=${first.third.url} firstCandidates=${describeCandidates(firstCandidates)} " +
-                    "secondUrl=${second.third.url} secondCandidates=${describeCandidates(secondCandidates)} " +
-                    "firstCandidateCrossPageChecks=${crossPageChecks.joinToString { (xpath, result) -> "$xpath => $result" }}",
-            )
-            val verifiedRule = BadcatWapGeneratedRuleStore.loadVerifiedContentRule(context, second.first)
-            assertTrue("Two distinct live chapter pages should verify and persist a same-host XPath rule",
-                verifiedRule is EngineResult.Success)
-            assertNotNull(
-                "A verified public-site content XPath must be persisted before Canvas handoff",
-                (verifiedRule as EngineResult.Success).value,
+                "site=$siteName chapterUrls=${samples.joinToString { it.first }} " +
+                    "titles=${samples.joinToString { it.second.title }} " +
+                    "bodyLengths=${samples.joinToString { it.second.text.length.toString() }} " +
+                    "firstCandidates=${describeCandidates(firstCandidates)} crossPageVerified=$crossPageVerified",
             )
         } finally {
-            preferences.edit().remove(storageKey).commit()
+            preferences.edit().also { editor -> cleanupKeys.forEach(editor::remove) }.commit()
             BadcatWapGeneratedRuleStore.clearForTests()
             BadcatWapPageSessionRegistry.clearForTests()
         }
@@ -228,12 +350,19 @@ class BadcatWapWebViewEndToEndTest {
         instrumentation: Instrumentation,
         context: Context,
         url: String,
+        siteName: String,
+        allowedHostRedirects: Set<Pair<String, String>> = emptySet(),
     ): Triple<String, ChapterContent, SourceDocument> {
         val monitor = instrumentation.addMonitor(BadcatWapReaderActivity::class.java.name, null, false)
+        val diagnosticTitle = if (siteName == "17K") {
+            "第五类真实小说网站 WebView 验证"
+        } else {
+            "第五类真实小说网站 WebView 验证：$siteName"
+        }
         val scenario = ActivityScenario.launch<WebViewActivity>(
             Intent(context, WebViewActivity::class.java)
                 .putExtra("url", url)
-                .putExtra("title", "第五类真实小说网站 WebView 验证"),
+                .putExtra("title", diagnosticTitle),
         )
         var readerActivity: BadcatWapReaderActivity? = null
         try {
@@ -252,8 +381,8 @@ class BadcatWapWebViewEndToEndTest {
             val requestedChapter = Uri.parse(url)
             val handedOffChapter = Uri.parse(chapterUrl)
             assertTrue(
-                "The Canvas handoff must retain HTTPS, the same chapter path, and only the documented 17K canonical-host redirect: requested=$url actual=$chapterUrl",
-                isExpected17kChapterHandoff(requestedChapter, handedOffChapter),
+                "$siteName Canvas handoff must retain HTTPS, path, query and fragment, with only explicitly approved canonical-host redirects: requested=$url actual=$chapterUrl",
+                isExpectedChapterHandoff(requestedChapter, handedOffChapter, allowedHostRedirects),
             )
             assertTrue(
                 "The WebView-extracted content must be stored before Canvas handoff completes",
@@ -344,7 +473,6 @@ class BadcatWapWebViewEndToEndTest {
                         title: document.title,
                         readyState: document.readyState,
                         bodyTextLength: body.length,
-                        bodyTextPreview: body.slice(0, 1200),
                         htmlLength: document.documentElement ? document.documentElement.outerHTML.length : 0
                       });
                     })()

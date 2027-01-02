@@ -232,6 +232,58 @@ class BadcatWapRuleCandidateAnalyzerTest {
     }
 
     @Test
+    fun recognizesNumericBookChapterRoutesOnlyWithNumberedHeadingAndSameBookNavigation() {
+        fun chapter(url: String, title: String, previous: String, next: String): SourceDocument {
+            val paragraphs = (1..8).joinToString("") {
+                "<p>$title 正文段落 $it。刘业扬沿着山路继续前进，寻找新的线索与答案。这段连续正文用于检验真实章节容器的识别和跨章规则稳定性。</p>"
+            }
+            return SourceDocument(
+                url,
+                """
+                <html><body>
+                  <header>
+                    <a href="$previous">上一章</a>
+                    <a href="$next">下一章</a>
+                  </header>
+                  <h1>$title</h1>
+                  <main><article class="chapter-content">$paragraphs</article></main>
+                  <aside class="recommend">相关推荐 不得混入正文</aside>
+                </body></html>
+                """.trimIndent(),
+            )
+        }
+        val first = chapter(
+            "https://m.zhulang.com/636313/16869.html",
+            "第1章 涿县之人",
+            "/636313/0.html",
+            "/636313/17521.html",
+        )
+        val second = chapter(
+            "https://m.zhulang.com/636313/17521.html",
+            "第2章 兴山大捷",
+            "/636313/16869.html",
+            "/636313/18877.html",
+        )
+
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl(first.url))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(first))
+        assertTrue(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(second))
+        val candidate = assertIs<EngineResult.Success<List<BadcatWapRuleCandidateAnalyzer.ContentCandidate>>>(
+            BadcatWapRuleCandidateAnalyzer.discoverContentCandidates(first),
+        ).value.first()
+        assertTrue(assertIs<EngineResult.Success<Boolean>>(
+            BadcatWapRuleCandidateAnalyzer.verifyContentCandidate(candidate, listOf(first, second)),
+        ).value)
+
+        val missingNavigation = SourceDocument(
+            "https://m.zhulang.com/636313/16869.html",
+            first.body.replace("<a href=\"/636313/0.html\">上一章</a>", ""),
+        )
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isStandaloneChapterDocument(missingNavigation))
+        assertFalse(BadcatWapRuleCandidateAnalyzer.isExplicitChapterUrl("https://m.zhulang.com/636313/16869"))
+    }
+
+    @Test
     fun doesNotTreatFragmentNavigationAsChapterLinks() {
         val detail = SourceDocument(
             "https://book.example/book/1",
