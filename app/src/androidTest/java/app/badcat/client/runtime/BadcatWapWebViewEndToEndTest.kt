@@ -103,6 +103,55 @@ class BadcatWapWebViewEndToEndTest {
 
 
     @Test
+    fun live17kHandoffAcceptsOnlyItsKnownCanonicalHostRedirect() {
+        val requested = Uri.parse("https://www.17k.com/chapter/3690410/50802388.html")
+        assertTrue(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("https://h5.17k.com/chapter/3690410/50802388.html"),
+            ),
+        )
+        assertTrue(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("https://www.17k.com/chapter/3690410/50802388.html"),
+            ),
+        )
+        assertFalse(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("https://evil.example/chapter/3690410/50802388.html"),
+            ),
+        )
+        assertFalse(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("https://h5.17k.com/chapter/3690410/other.html"),
+            ),
+        )
+        assertFalse(
+            isExpected17kChapterHandoff(
+                requested,
+                Uri.parse("http://h5.17k.com/chapter/3690410/50802388.html"),
+            ),
+        )
+    }
+
+    private fun isExpected17kChapterHandoff(requested: Uri, actual: Uri): Boolean {
+        val requestedHost = requested.host?.lowercase() ?: return false
+        val actualHost = actual.host?.lowercase() ?: return false
+        val sameOrCanonicalHost = requestedHost == actualHost ||
+            (requestedHost == "www.17k.com" && actualHost == "h5.17k.com")
+        val requestedPort = requested.port.takeIf { it >= 0 } ?: 443
+        val actualPort = actual.port.takeIf { it >= 0 } ?: 443
+        return requested.scheme.equals("https", ignoreCase = true) &&
+            actual.scheme.equals("https", ignoreCase = true) &&
+            sameOrCanonicalHost &&
+            requestedPort == actualPort &&
+            requested.path == actual.path
+    }
+
+    @Test
     fun live17kPublicChapterPagesLearnAndPersistAContentRuleBeforeCanvasHandoff() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -181,13 +230,8 @@ class BadcatWapWebViewEndToEndTest {
             val requestedChapter = Uri.parse(url)
             val handedOffChapter = Uri.parse(chapterUrl)
             assertTrue(
-                "The Canvas handoff must retain the HTTPS chapter origin: requested=$url actual=$chapterUrl",
-                requestedChapter.scheme == "https" && handedOffChapter.scheme == "https" &&
-                    requestedChapter.host.equals(handedOffChapter.host, ignoreCase = true),
-            )
-            assertTrue(
-                "The Canvas handoff must retain the same chapter path: requested=$url actual=$chapterUrl",
-                requestedChapter.path == handedOffChapter.path,
+                "The Canvas handoff must retain HTTPS, the same chapter path, and only the documented 17K canonical-host redirect: requested=$url actual=$chapterUrl",
+                isExpected17kChapterHandoff(requestedChapter, handedOffChapter),
             )
             assertTrue(
                 "The WebView-extracted content must be stored before Canvas handoff completes",

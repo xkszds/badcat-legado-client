@@ -1099,3 +1099,15 @@
 - WebView E2E #21（SHA `0db37b07ace8753da90eaa781e3732bdfc9ca870`）已通过 KVM 权限步骤、Gradle、instrumentation 编译及 API 28 APK 安装/启动，随后唯一测试因 `NoSuchMethodError: TextPaint.getWordSpacing()` 崩溃。
 - 根因：`LegadoPageTextPaintMetrics` 对 `TextPaint.wordSpacing` 的 getter/setter 使用 API 26 guard；API 28 系统没有该方法。将读取和恢复统一改为 `Build.VERSION.SDK_INT >= 29`，API 28 返回/保留 null；不改变 API 29+ 的字距行为。
 - 新提交将自动重新运行第一层 CI 和第五类 WebView E2E；以 API 28/API 35 instrumentation 结果确认，不以编译成功代替运行时通过。
+
+
+---
+
+# 第五类专属编号 166｜允许 17K 已观测到的 canonical Host 重定向（2027-01-02）
+
+- 复核 run `53226436900`（SHA `56182e6707ca60483a327b55a609e8d70a0fae0f`）完整日志：KVM 硬件加速、Gradle、Android instrumentation 编译、API28 APK 安装和测试启动均成功；唯一失败发生在真实站点交接 URL 断言。请求 `https://www.17k.com/chapter/3690410/50802388.html`，WebView 最终交接 `https://h5.17k.com/chapter/3690410/50802388.html`。API35 因 API28 失败被跳过。
+- 根因是测试将“同 Host”错误等同于“同站点章节身份”。17K 的公开章节入口会从 `www.17k.com` canonical redirect 到 `h5.17k.com`；两个地址保持 HTTPS 与相同章节 path。之前 #165 对查询参数的放宽没有覆盖这一合法 Host 变化。
+- 修正只作用于真实 17K instrumentation 断言：精确允许 `www.17k.com → h5.17k.com`，或 Host 不变；仍要求 HTTPS、相同有效端口和相同 path。加入正向 canonical redirect、同 Host 及错误 Host/路径/HTTP 负向回归。**不修改生产 URL policy**：章节 DOM 的实际 pageUrl 与当前交接 chapterUrl 仍由 `BadcatWapChapterUrlPolicy` 执行严格同源校验；PPRule 仍按实际响应 Host 选择，未扩大 Host allowlist。
+- 本次失败在第一章 Canvas handoff URL 检查阶段，第二章未打开；正文提取长度/标题、推荐区排除、跨章 XPath 验证、规则持久化尚未获得本次真实站点证据。当前 App 级真实站点通过数仍为 0。
+- 仅修改 Android instrumentation 测试与第五类 quick-start/专属登记；不修改 workflow、生产解析器、Legado 书源链或原版 APK/DEX/原始数据。未访问停用服务器，未绕过登录/VIP/验证码。新 SHA 的 WebView E2E 自动触发后，必须分别核对 API28/API35 的真实结果；不启动第二层八类验收。
+- 下一编号 167。
